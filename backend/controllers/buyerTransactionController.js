@@ -32,6 +32,8 @@ const getBuyerTransactions = async (req, res) => {
         t.cancel_responded_at,
         t.listed_amount,
         t.offer_unit_price,
+        t.offer_method,
+        t.offer_delivery_fee,
         t.offer_pickup_date,
         t.offer_pickup_place,
         t.offer_payment,

@@ -1,3 +1,4 @@
+import AutoCheckList from "../components/AutoCheckList";
 import { useState, useEffect, useRef } from "react";
 import {
   Camera, Mail, Phone, MapPin, ShieldCheck, Pencil, Save,
@@ -20,12 +21,15 @@ import {
 import { API_URL, DEFAULT_AVATAR } from "../config";
 import "./Profile.css";
 
+const VERIFICATION_DOCUMENTS = [
+  { field: "government_id", label: "Valid Government ID" },
+  { field: "barangay_certificate", label: "Barangay Certificate" },
+];
+
 function Profile() {
   const goBack = useGoBack("/farmer-dashboard");
   const fileInputRef = useRef(null);
   const pickerMapRef = useRef(null);
-  const govIdInputRef = useRef(null);
-  const barangayCertInputRef = useRef(null);
   const [pinError, setPinError] = useState("");
   const [jumpBarangay, setJumpBarangay] = useState("");
   // The purok dropdown is on "Other" and the farmer types theirs.
@@ -57,8 +61,9 @@ function Profile() {
     verification_note: "",
   });
 
-  const [govIdFile, setGovIdFile] = useState(null);
-  const [barangayCertFile, setBarangayCertFile] = useState(null);
+  // Account verification: the chosen files by field.
+  const [rsbsaNumber, setRsbsaNumber] = useState("");
+  const [verificationFiles, setVerificationFiles] = useState({});
   const [submittingVerification, setSubmittingVerification] = useState(false);
 
   useEffect(() => {
@@ -90,6 +95,7 @@ function Profile() {
 
       setProfile({ ...data, barangay: data.barangay || "", purok: data.purok || "", sitio: data.sitio || "" });
       setPurokOther(Boolean(data.purok) && !PUROK_OPTIONS.includes(data.purok));
+      setRsbsaNumber(data.rsbsa_number || "");
       setLoading(false);
     } catch (error) {
       console.error(error);
@@ -254,8 +260,9 @@ function Profile() {
   };
 
   const submitVerificationDocument = async () => {
-    if (!govIdFile || !barangayCertFile) {
-      alert("Please attach both a valid government ID and a barangay certificate");
+    const missing = VERIFICATION_DOCUMENTS.filter(({ field }) => !verificationFiles[field]);
+    if (missing.length) {
+      alert(`Please attach: ${missing.map(({ label }) => label).join(", ")}`);
       return;
     }
 
@@ -265,8 +272,8 @@ function Profile() {
       const token = localStorage.getItem("token");
 
       const formData = new FormData();
-      formData.append("government_id", govIdFile);
-      formData.append("barangay_certificate", barangayCertFile);
+      formData.append("rsbsa_number", rsbsaNumber.trim());
+      VERIFICATION_DOCUMENTS.forEach(({ field }) => formData.append(field, verificationFiles[field]));
 
       const res = await fetch(`${API_URL}/api/farmer/verification`, {
         method: "POST",
@@ -285,8 +292,7 @@ function Profile() {
       }
 
       alert(data.message);
-      setGovIdFile(null);
-      setBarangayCertFile(null);
+      setVerificationFiles({});
       setSubmittingVerification(false);
       fetchProfile();
     } catch (error) {
@@ -740,6 +746,7 @@ function Profile() {
                   <div>
                     <strong>Awaiting MAO review</strong>
                     <p>Your documents were submitted and are being reviewed.</p>
+                    <AutoCheckList autoCheck={profile.auto_check} />
                   </div>
                 </div>
               ) : (
@@ -754,49 +761,48 @@ function Profile() {
                     </div>
                   )}
 
+                  {profile.verification_status === "Rejected" && <AutoCheckList autoCheck={profile.auto_check} />}
+
                   <p className="map-pin-hint">
-                    Submit a valid government ID and a barangay certificate so MAO can
-                    verify your account.
+                    Farmer accounts are for people who sell animals or products they raise or grow
+                    themselves. Submit the documents below so MAO can verify your account.
                   </p>
 
-                  <div className="verification-upload-grid">
-                    <button
-                      type="button"
-                      className={`upload-dropzone ${govIdFile ? "has-file" : ""}`}
-                      onClick={() => govIdInputRef.current.click()}
-                    >
-                      {govIdFile ? <FileCheck2 size={22} /> : <UploadCloud size={22} />}
-                      <strong>Valid Government ID</strong>
-                      <span>{govIdFile ? govIdFile.name : "Click to choose a file"}</span>
-                      <input
-                        ref={govIdInputRef}
-                        type="file"
-                        accept="image/*,.pdf"
-                        hidden
-                        onChange={(e) => setGovIdFile(e.target.files[0] || null)}
-                      />
-                    </button>
+                  <label className="seller-rsbsa">
+                    RSBSA number <span>(Optional)</span>
+                    <input
+                      type="text"
+                      maxLength={40}
+                      placeholder="Registry System for Basic Sectors in Agriculture"
+                      value={rsbsaNumber}
+                      onChange={(e) => setRsbsaNumber(e.target.value)}
+                    />
+                  </label>
 
-                    <button
-                      type="button"
-                      className={`upload-dropzone ${barangayCertFile ? "has-file" : ""}`}
-                      onClick={() => barangayCertInputRef.current.click()}
-                    >
-                      {barangayCertFile ? <FileCheck2 size={22} /> : <UploadCloud size={22} />}
-                      <strong>Barangay Certificate</strong>
-                      <span>{barangayCertFile ? barangayCertFile.name : "Click to choose a file"}</span>
-                      <input
-                        ref={barangayCertInputRef}
-                        type="file"
-                        accept="image/*,.pdf"
-                        hidden
-                        onChange={(e) => setBarangayCertFile(e.target.files[0] || null)}
-                      />
-                    </button>
+                  <div className="verification-upload-grid">
+                    {VERIFICATION_DOCUMENTS.map(({ field, label }) => {
+                      const file = verificationFiles[field];
+                      return (
+                        <label key={field} className={`upload-dropzone ${file ? "has-file" : ""}`}>
+                          {file ? <FileCheck2 size={22} /> : <UploadCloud size={22} />}
+                          <strong>{label}</strong>
+                          <span>{file ? file.name : "Click to choose a file"}</span>
+                          <input
+                            className="seller-file-input"
+                            type="file"
+                            accept="image/*,.pdf"
+                            onChange={(e) => {
+                              const chosen = e.target.files[0] || null;
+                              setVerificationFiles((prev) => ({ ...prev, [field]: chosen }));
+                            }}
+                          />
+                        </label>
+                      );
+                    })}
                   </div>
 
                   <p className="verification-privacy-note">
-                    Your ID and barangay certificate are kept private. Only MAO staff and the system
+                    Your documents are kept private. Only MAO staff and the system
                     administrator can open them, to verify your account.{" "}
                     <a href="/privacy" target="_blank" rel="noopener noreferrer">
                       Privacy Notice

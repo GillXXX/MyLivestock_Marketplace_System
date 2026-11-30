@@ -18,6 +18,7 @@ const bcrypt = require("bcryptjs");
 const db = require("../config/db");
 const { buildAddress } = require("../utils/veruelaPlaces");
 const { getCategory, getPricePerQuantityUnit } = require("../utils/productCatalog");
+const { isLargeAnimal } = require("../utils/livestockDocRequirements");
 const { makeIdCard } = require("./seedIdCard");
 
 const SEED_DOMAIN = "seed.herdmarket.test";
@@ -364,6 +365,9 @@ const PUBLIC_DIR = path.resolve(__dirname, "..", "uploads");
 const ID_FILE_PREFIX = "upload-seed-id-";
 const BARANGAY_CERTIFICATE_FILE = "upload-seed-barangay-certificate.pdf";
 const HEALTH_CERTIFICATE_FILE = "upload-seed-health-certificate.pdf";
+// Large animals also carry proof of ownership. There's no separate sample
+// scan for it, so the sample certificate stands in.
+const OWNERSHIP_CERTIFICATE_FILE = "upload-seed-ownership-certificate.pdf";
 
 const HAND_WRITTEN_MALE_NAMES = ["Rogelio", "Junrey", "Dionisio", "Rodel", "Ariel", "Mark Anthony"];
 
@@ -398,6 +402,7 @@ function installSeedFiles() {
   fs.mkdirSync(PUBLIC_DIR, { recursive: true });
   fs.copyFileSync(path.join(SEED_SOURCE_DIR, SAMPLE_CERTIFICATE), path.join(PRIVATE_DIR, BARANGAY_CERTIFICATE_FILE));
   fs.copyFileSync(path.join(SEED_SOURCE_DIR, SAMPLE_CERTIFICATE), path.join(PUBLIC_DIR, HEALTH_CERTIFICATE_FILE));
+  fs.copyFileSync(path.join(SEED_SOURCE_DIR, SAMPLE_CERTIFICATE), path.join(PUBLIC_DIR, OWNERSHIP_CERTIFICATE_FILE));
 
   // Stored the way the upload code stores them: private files by name,
   // listing documents as public URLs (server.js rewrites the host).
@@ -411,7 +416,15 @@ function installSeedFiles() {
         { type: "Barangay Certificate", file: BARANGAY_CERTIFICATE_FILE },
       ]);
     },
-    listingDocuments: JSON.stringify([`${baseUrl}/uploads/${HEALTH_CERTIFICATE_FILE}`]),
+    // Tagged by type, the way the listing form stores them
+    // (utils/livestockDocRequirements.js).
+    listingDocumentsFor(type) {
+      const docs = [{ type: "vet_health", url: `${baseUrl}/uploads/${HEALTH_CERTIFICATE_FILE}` }];
+      if (isLargeAnimal(type)) {
+        docs.push({ type: "ownership", url: `${baseUrl}/uploads/${OWNERSHIP_CERTIFICATE_FILE}` });
+      }
+      return JSON.stringify(docs);
+    },
   };
 }
 
@@ -614,7 +627,9 @@ async function seed(conn) {
         buildAddress({ purok: farmer.purok, barangay: farmer.barangay }),
         item.description,
         pickPhoto(photos[photoTagFor(item)], n),
-        getCategory(item.type) === "livestock" ? documents.listingDocuments || null : null,
+        getCategory(item.type) === "livestock" && documents.listingDocumentsFor
+          ? documents.listingDocumentsFor(item.type)
+          : null,
         item.status || "Available",
         item.reviewNote || null,
         reviewed ? reviewerId(getCategory(item.type), n) : null,
@@ -648,10 +663,10 @@ async function seed(conn) {
     await conn.query(
       `INSERT INTO transactions
         (listing_id, farmer_id, buyer_id, amount, listed_amount, quantity, workflow_step, status,
-         offer_unit_price, offer_pickup_date, offer_pickup_place, offer_payment, offer_by, offer_at,
+         offer_unit_price, offer_method, offer_pickup_date, offer_pickup_place, offer_payment, offer_by, offer_at,
          terms_agreed_at, actual_weight_kg, weighed_at, cancel_requested_at, cancel_reason, cancel_outcome, cancel_responded_at,
          created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         listing.id,
         listing.farmerId,
@@ -662,6 +677,8 @@ async function seed(conn) {
         deal.step,
         deal.status,
         deal.unitPrice || null,
+        // Sample deals are all farm pickups (their payments read "on pickup").
+        deal.unitPrice ? "pickup" : null,
         deal.unitPrice ? toDateOnly(daysAgo(deal.days - 3)) : null,
         deal.unitPrice ? PICKUP_PLACES[i % PICKUP_PLACES.length] : null,
         deal.payment || null,

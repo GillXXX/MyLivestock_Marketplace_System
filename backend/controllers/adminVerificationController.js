@@ -1,5 +1,8 @@
 const db = require("../config/db");
 const { setListingReviewStatus } = require("./adminListingController");
+const { VHC_COLUMNS, withVhc } = require("../utils/vhc");
+
+const { parseAutoCheck } = require("../utils/autoCheck");
 
 const REASON_MAX_LENGTH = 500;
 
@@ -14,8 +17,10 @@ const getAdminVerification = async (req, res) => {
         l.unit,
         l.health_status,
         l.review_note,
+        l.auto_check,
         l.status,
         l.documents,
+        ${VHC_COLUMNS.map((column) => `l.${column}`).join(", ")},
         l.created_at,
         u.id AS farmer_id,
         u.email AS farmer_email,
@@ -44,7 +49,10 @@ const getAdminVerification = async (req, res) => {
     `);
 
     res.json({
-      documents,
+      documents: documents.map((listing) => ({
+        ...withVhc(listing),
+        auto_check: parseAutoCheck(listing.auto_check),
+      })),
       stats: {
         pending: stats[0].pending || 0,
         approved: stats[0].approved || 0,

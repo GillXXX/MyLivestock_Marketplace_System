@@ -168,7 +168,7 @@ function AdminSettings() {
           accent="green"
           icon={<FileCheck2 />}
           title="Document Verification"
-          text="Require the barangay health certificate on livestock listings."
+          text="Require the veterinary health certificate (and proof of ownership for cattle and carabao) on livestock listings."
           status={settings.document_verification ? "Required" : "Optional"}
           tone={settings.document_verification ? "success" : "neutral"}
         />
@@ -293,7 +293,7 @@ function AdminSettings() {
             accent="green"
             icon={<FileCheck2 />}
             title="Require document verification"
-            text="Livestock listings must include the barangay health certificate. When off, documents are optional."
+            text="Livestock listings must include the veterinary health certificate, plus the certificate of ownership / transfer for cattle and carabao. When off, documents are optional."
             active={settings.document_verification}
             onChange={() => handleToggle("document_verification")}
           />

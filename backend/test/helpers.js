@@ -42,7 +42,8 @@ const installFakeDb = () => {
   return fakeDb;
 };
 
-const tokenFor = (payload) => jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: "1h" });
+const tokenFor = (payload) =>
+  jwt.sign({ usid: "test-session", ...payload }, process.env.JWT_SECRET, { expiresIn: "1h" });
 
 // A minimal Express-style response that records what the handler sent.
 const fakeRes = () => {
@@ -53,6 +54,14 @@ const fakeRes = () => {
   };
   res.json = (body) => {
     res.body = body;
+    return res;
+  };
+  res.cookie = (name, value, options) => {
+    res.cookieSet = { name, value, options };
+    return res;
+  };
+  res.clearCookie = (name) => {
+    res.cookieCleared = name;
     return res;
   };
   return res;

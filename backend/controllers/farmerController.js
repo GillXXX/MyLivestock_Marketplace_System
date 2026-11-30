@@ -1,5 +1,6 @@
 const db = require("../config/db");
 const bcrypt = require("bcryptjs");
+const { autoCheckAccount, publicAutoCheck } = require("../utils/autoCheck");
 const { createNotification } = require("../utils/notify");
 const { getFileUrl } = require("../middleware/uploadMiddleware");
 const {
@@ -15,6 +16,7 @@ const {
 const { buildAddress, cleanAddressParts } = require("../utils/veruelaPlaces");
 const { storedFileRef } = require("../utils/privateFiles");
 const { getSystemSettings } = require("../utils/systemSettings");
+const { VHC_COLUMNS, withVhc } = require("../utils/vhc");
 
 const WORKFLOW_STEPS = ["Inquiry", "Negotiation", "Confirmation", "Completed"];
 
@@ -62,7 +64,9 @@ exports.getFarmerDashboard = async (req, res) => {
         breed,
         price,
         status,
-        image_url
+        image_url,
+        documents,
+        ${VHC_COLUMNS.join(", ")}
       FROM livestock_listings
       WHERE farmer_id = ? AND status != 'Removed'
       ORDER BY id DESC
@@ -70,6 +74,25 @@ exports.getFarmerDashboard = async (req, res) => {
       `,
       [userId]
     );
+
+    // Live animals whose VHC the farmer has to do something about. Drafts
+    // and sold-out listings don't need one until they're posted again.
+    const { document_verification } = await getSystemSettings();
+    const documentsRequired = document_verification !== 0;
+    const [vhcRows] = await db.query(
+      `
+      SELECT id, livestock_type, category, breed, status, review_note, documents, ${VHC_COLUMNS.join(", ")}
+      FROM livestock_listings
+      WHERE farmer_id = ? AND status NOT IN ('Removed', 'Draft', 'Sold')
+      ORDER BY id DESC
+      `,
+      [userId]
+    );
+    const urgency = ["Rejected", "Expired", "Missing"];
+    const vhcAlerts = vhcRows
+      .map((row) => withVhc(row, documentsRequired))
+      .filter((row) => urgency.includes(row.vhc_status))
+      .sort((a, b) => urgency.indexOf(a.vhc_status) - urgency.indexOf(b.vhc_status));
 
     const [activeRows] = await db.query(
       `
@@ -194,7 +217,8 @@ exports.getFarmerDashboard = async (req, res) => {
         draftCount: listingBreakdownRows[0].draftCount || 0,
         marketplaceViews: listingBreakdownRows[0].marketplaceViews || 0,
       },
-      listings,
+      listings: listings.map((listing) => withVhc(listing, documentsRequired)),
+      vhcAlerts,
       activities,
       workflows,
       flaggedListings,
@@ -231,6 +255,8 @@ exports.getFarmerProfile = async (req, res) => {
         verification_status,
         verification_note,
         verification_submitted_at,
+        rsbsa_number,
+        auto_check,
         YEAR(created_at) AS joinedYear
       FROM users
       WHERE id = ?
@@ -241,6 +267,8 @@ exports.getFarmerProfile = async (req, res) => {
     if (rows.length === 0) {
       return res.status(404).json({ message: "Farmer profile not found" });
     }
+
+    rows[0].auto_check = publicAutoCheck(rows[0].auto_check);
 
     const [activeRows] = await db.query(
       `
@@ -341,6 +369,8 @@ exports.getFarmerTransactions = async (req, res) => {
         t.cancel_responded_at,
         t.listed_amount,
         t.offer_unit_price,
+        t.offer_method,
+        t.offer_delivery_fee,
         t.offer_pickup_date,
         t.offer_pickup_place,
         t.offer_payment,
@@ -629,6 +659,15 @@ exports.submitVerification = async (req, res) => {
       });
     }
 
+    // Optional: the farmer's number in the Registry System for Basic
+    // Sectors in Agriculture, for MAO to look up.
+    const rsbsaNumber = String(req.body?.rsbsa_number ?? "").trim();
+    if (rsbsaNumber && !/^[0-9A-Za-z-]{5,40}$/.test(rsbsaNumber)) {
+      return res.status(400).json({
+        message: "Please enter a valid RSBSA number (letters, numbers and dashes), or leave it blank",
+      });
+    }
+
     const documentsJson = JSON.stringify([
       { type: "Government ID", ...storedFileRef(govId, getFileUrl, req) },
       { type: "Barangay Certificate", ...storedFileRef(barangayCert, getFileUrl, req) },
@@ -636,10 +675,25 @@ exports.submitVerification = async (req, res) => {
 
     await db.query(
       `UPDATE users
-       SET verification_document = ?, verification_status = 'Pending', verification_note = NULL, verification_submitted_at = NOW()
+       SET verification_document = ?, verification_status = 'Pending', verification_note = NULL, verification_submitted_at = NOW(),
+           rsbsa_number = ?
        WHERE id = ?`,
-      [documentsJson, farmerId]
+      [documentsJson, rsbsaNumber || null, farmerId]
     );
+
+    const { rejected, approved } = await autoCheckAccount(farmerId, {
+      governmentId: govId,
+      barangayCertificate: barangayCert,
+      rsbsaNumber,
+    });
+    if (approved) {
+      return res.json({ message: "Approved automatically. Your account is verified and you can post listings." });
+    }
+    if (rejected) {
+      return res.json({
+        message: `Not accepted. ${rejected} Please submit the correct documents. If this is a mistake, submit the same files again and MAO will review them.`,
+      });
+    }
 
     const [[farmer]] = await db.query("SELECT full_name FROM users WHERE id = ?", [farmerId]);
 

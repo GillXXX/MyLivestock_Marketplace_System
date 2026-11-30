@@ -39,7 +39,7 @@ const WORKFLOW_STAGES = [
   },
   {
     title: "Negotiation",
-    text: "Delivery, pickup, and other details are discussed",
+    text: "Price, pickup or delivery, and payment are agreed",
     icon: <Handshake size={18} />,
     accent: "green",
     iconColor: "amber",

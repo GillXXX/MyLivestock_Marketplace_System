@@ -12,7 +12,7 @@ A web-based livestock marketplace for Veruela, Agusan del Sur. It connects verif
 
 | Role | What they do |
 |---|---|
-| **Farmer** | Gets their account verified, posts livestock and farm products, negotiates deals in the chat, records the weight at pickup |
+| **Farmer** | Gets their account verified, posts livestock and farm products, negotiates deals in the chat, records the weight at pickup or delivery, says whether each listing is for pickup, delivery or both |
 | **Buyer** | Browses the marketplace and map, inquires, makes offers, confirms deals |
 | **MAO Staff** | Verifies farmer accounts and listing documents, monitors transactions, views reports and the map |
 | **Super Admin** | Everything MAO staff can do, plus managing user and staff accounts and system settings |
@@ -26,10 +26,10 @@ Listing ─► Inquiry ─► Negotiation ─► Confirmation ─► Completed
 (MAO-approved)  (chat)   (Deal Terms)   (weighing)
 ```
 
-1. **Listing.** A verified farmer posts livestock with a barangay health certificate. MAO reviews it before it appears in the marketplace. Live animals are priced **per head** or **per kg of live weight**; they're always counted by head, and the weight is the average kg per head, so buyers see an estimate per head.
+1. **Listing.** A verified farmer posts livestock with a **veterinary health certificate** (from the Municipal/Provincial Veterinarian), plus a **certificate of ownership / transfer of large cattle** for cattle and carabao. MAO reviews it before it appears in the marketplace. Live animals are priced **per head** or **per kg of live weight**; they're always counted by head, and the weight is the average kg per head, so buyers see an estimate per head.
 2. **Inquiry.** The buyer asks about the listing in the chat.
-3. **Negotiation.** The buyer starts a deal (Buy Now or "Proceed to Negotiation"). The **Deal Terms** bar above the chat lets either side offer a price, a pickup date and place, and a payment method; the other side accepts or counters. Every offer is also posted in the chat as a record.
-4. **Confirmation.** Accepting moves the deal here. For per-kg deals, the seller **records the actual weight at pickup**, which sets the final amount.
+3. **Negotiation.** The buyer starts a deal (Buy Now or "Proceed to Negotiation"). The **Deal Terms** bar above the chat lets either side offer a price, **pickup or delivery** (with its date and place, plus a delivery fee for deliveries), and a payment method; the other side accepts or counters. Every offer is also posted in the chat as a record.
+4. **Confirmation.** Accepting moves the deal here. For per-kg deals, the seller **records the actual weight at pickup or delivery**, which sets the final amount.
 5. **Completed.** The buyer confirms receipt.
 
 Other rules:
@@ -39,7 +39,7 @@ Other rules:
 
 ### MAO verification and monitoring
 - **Farmer account verification:** farmers submit a valid government ID and a barangay certificate. MAO staff approve or reject them from the Document Verification page; rejecting requires a reason the farmer sees. Who reviewed each one, and when, is recorded.
-- **Listing document verification:** MAO approves or rejects each listing's barangay health certificate, with a required reason. A rejected listing goes back for review when the farmer edits it.
+- **Listing document verification:** MAO checks each listing's documents (each is shown as attached or missing by type) and approves or rejects it with a required reason. Older listings that only have a barangay health certificate are marked as missing the veterinary certificate. A rejected listing goes back for review when the farmer edits it.
 - **Private documents:** government IDs and barangay certificates are stored outside the public uploads folder and opened only through links that expire after 2 hours.
 - **Monitoring:** all transactions (read-only), including the agreed terms and weights, plus a map of farms and listings.
 

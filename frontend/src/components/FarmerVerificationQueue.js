@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { BadgeCheck, CheckCircle, FileText, MapPin, Phone, UserCheck, XCircle, X } from "lucide-react";
 import { API_URL } from "../config";
+import DocumentViewer from "./DocumentViewer";
+import { AutoCheckBadge } from "./AutoCheckList";
 import "./FarmerVerificationQueue.css";
 
 // Quick picks for the most common problems; the reviewer can edit or
@@ -10,11 +12,8 @@ const REJECT_REASONS = [
   "Name doesn't match the account",
   "Barangay certificate is missing or invalid",
   "Not a resident of Veruela",
+  "Sells animals bought from others, not raised by the farmer",
 ];
-
-// Verification documents come back as signed links on this server
-// ("/private-files/..."); older ones may still be full public URLs.
-const docHref = (url) => (url && url.startsWith("/") ? `${API_URL}${url}` : url);
 
 const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}` });
 
@@ -37,6 +36,8 @@ function FarmerVerificationQueue() {
   const [busyId, setBusyId] = useState(null);
   const [rejectTarget, setRejectTarget] = useState(null);
   const [rejectReason, setRejectReason] = useState("");
+  // The farmer whose documents are open, and which one: { farmer, index }.
+  const [viewing, setViewing] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -105,7 +106,8 @@ function FarmerVerificationQueue() {
             Farmer Account Verification
           </h3>
           <p>
-            Check each farmer's valid ID and barangay certificate. Verified farmers can post listings.
+            Check each farmer's valid ID and barangay certificate, and that they raise what they sell. Verified
+            farmers can post listings.
           </p>
         </div>
         <span className="farmer-queue-count">{farmers.length} waiting</span>
@@ -131,6 +133,7 @@ function FarmerVerificationQueue() {
                 <div className="farmer-queue-info">
                   <strong>{farmer.full_name}</strong>
                   <div className="farmer-queue-meta">
+                    {farmer.rsbsa_number && <span>RSBSA {farmer.rsbsa_number}</span>}
                     {area && (
                       <span>
                         <MapPin size={13} />
@@ -150,20 +153,20 @@ function FarmerVerificationQueue() {
                 </div>
 
                 <div className="farmer-queue-docs">
+                  <AutoCheckBadge autoCheck={farmer.auto_check} />
                   {docs.length === 0 ? (
                     <span className="farmer-queue-nodocs">No documents attached</span>
                   ) : (
-                    docs.map((doc) => (
-                      <a
+                    docs.map((doc, index) => (
+                      <button
                         key={doc.type}
+                        type="button"
                         className="farmer-queue-doc"
-                        href={docHref(doc.url)}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        onClick={() => setViewing({ farmer, index })}
                       >
                         <FileText size={14} />
                         {doc.type}
-                      </a>
+                      </button>
                     ))
                   )}
                 </div>
@@ -195,6 +198,46 @@ function FarmerVerificationQueue() {
             );
           })}
         </div>
+      )}
+
+      {viewing && (
+        <DocumentViewer
+          title="Farmer account verification"
+          owner={viewing.farmer.full_name}
+          documents={parseDocs(viewing.farmer.verification_document).map((d) => ({ label: d.type, url: d.url }))}
+          startIndex={viewing.index}
+          status="Pending"
+          autoCheck={viewing.farmer.auto_check}
+          details={[
+            { label: "RSBSA number (not compared with the RSBSA registry)", value: viewing.farmer.rsbsa_number },
+            {
+              label: "Address",
+              value:
+                [viewing.farmer.purok, viewing.farmer.barangay].filter(Boolean).join(", ") ||
+                viewing.farmer.farm_location,
+            },
+            { label: "Phone", value: viewing.farmer.phone },
+            {
+              label: "Submitted",
+              value:
+                viewing.farmer.verification_submitted_at &&
+                new Date(viewing.farmer.verification_submitted_at).toLocaleDateString(),
+            },
+          ]}
+          actions={[
+            { label: "Approve", icon: UserCheck, onClick: () => review(viewing.farmer, "approve") },
+            {
+              label: "Reject",
+              icon: XCircle,
+              tone: "danger",
+              onClick: () => {
+                setRejectTarget(viewing.farmer);
+                setRejectReason("");
+              },
+            },
+          ]}
+          onClose={() => setViewing(null)}
+        />
       )}
 
       {rejectTarget && (

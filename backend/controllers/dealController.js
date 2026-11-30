@@ -1,9 +1,10 @@
 const db = require("../config/db");
 const { createNotification } = require("../utils/notify");
-const { PAYMENT_OPTIONS, computeDealAmount } = require("../utils/dealTerms");
+const { FULFILLMENT_METHODS, methodsFor, paymentOptionsFor, computeDealAmount } = require("../utils/dealTerms");
 
 // Structured negotiation on an open deal, done from the chat: either side
-// proposes terms (price, pickup date and place, payment), the other side
+// proposes terms (price, pickup or delivery with its date and place, any
+// delivery fee, payment), the other side
 // accepts or counters, and accepting moves the deal to Confirmation. For
 // animals sold by live weight, the seller then records the actual weight
 // at pickup, which sets the final amount. MAO only monitors these.
@@ -20,7 +21,8 @@ const peso = (n) => `₱${Number(n).toLocaleString()}`;
 
 const loadDeal = async (id) => {
   const [[deal]] = await db.query(
-    `SELECT t.*, l.livestock_type, l.unit, l.price AS listing_price, l.weight AS listing_weight
+    `SELECT t.*, l.livestock_type, l.unit, l.price AS listing_price, l.weight AS listing_weight,
+            l.fulfillment_options
      FROM transactions t
      JOIN livestock_listings l ON t.listing_id = l.id
      WHERE t.id = ?`,
@@ -81,31 +83,75 @@ const localDateString = (date) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-const validateOffer = (body) => {
+// "Pickup Oct 20, 2026 at Brgy. Poblacion farm" /
+// "Delivery Oct 20, 2026 to Purok 3, Brgy. Sinobong (₱500 delivery fee)".
+// Deals from before methods existed (no method) keep the old wording.
+const handoverText = ({ method, date, place, deliveryFee }) => {
+  if (method === "delivery") {
+    const fee = Number(deliveryFee) > 0 ? `${peso(deliveryFee)} delivery fee` : "free delivery";
+    return `Delivery ${formatPickupDate(date)} to ${place} (${fee})`;
+  }
+  return `${method === "pickup" ? "Pickup" : "Pickup / delivery"} ${formatPickupDate(date)} at ${place}`;
+};
+
+const MAX_DELIVERY_FEE = 1000000;
+
+// Checks an offer against the listing: the method must be one the farmer
+// offers, a delivery needs a fee (0 for free delivery), and the payment
+// wording must match the method.
+const validateOffer = (body, deal) => {
   const unitPrice = Number(body.unitPrice);
   if (!Number.isFinite(unitPrice) || unitPrice <= 0 || unitPrice >= 100000000) {
     return { error: "Please enter a valid price" };
   }
 
+  const method = String(body.method || "");
+  if (!FULFILLMENT_METHODS.includes(method)) {
+    return { error: "Please choose pickup or delivery" };
+  }
+  if (!methodsFor(deal.fulfillment_options).includes(method)) {
+    return {
+      error:
+        method === "delivery"
+          ? "The seller doesn't deliver this listing — please choose pickup"
+          : "This listing is delivery only — please choose delivery",
+    };
+  }
+  const word = method === "delivery" ? "delivery" : "pickup";
+
+  let deliveryFee = null;
+  if (method === "delivery") {
+    const fee = Number(body.deliveryFee);
+    if (body.deliveryFee === "" || body.deliveryFee == null || !Number.isFinite(fee) || fee < 0 || fee > MAX_DELIVERY_FEE) {
+      return { error: "Please enter the delivery fee (0 for free delivery)" };
+    }
+    deliveryFee = Math.round(fee * 100) / 100;
+  }
+
   const pickupDate = String(body.pickupDate || "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(pickupDate) || Number.isNaN(new Date(`${pickupDate}T00:00:00`).getTime())) {
-    return { error: "Please choose a pickup or delivery date" };
+    return { error: `Please choose a ${word} date` };
   }
 
   const today = localDateString(new Date());
   const oneYearOut = new Date();
   oneYearOut.setFullYear(oneYearOut.getFullYear() + 1);
   if (pickupDate < today || pickupDate > localDateString(oneYearOut)) {
-    return { error: "The pickup date must be between today and a year from now" };
+    return { error: `The ${word} date must be between today and a year from now` };
   }
 
   const pickupPlace = String(body.pickupPlace || "").trim();
   if (!pickupPlace || pickupPlace.length > PLACE_MAX_LENGTH) {
-    return { error: `Please enter where the pickup or delivery happens (up to ${PLACE_MAX_LENGTH} characters)` };
+    return {
+      error:
+        method === "delivery"
+          ? `Please enter the delivery address (up to ${PLACE_MAX_LENGTH} characters)`
+          : `Please enter the pickup place (up to ${PLACE_MAX_LENGTH} characters)`,
+    };
   }
 
   const payment = String(body.payment || "");
-  if (!PAYMENT_OPTIONS.includes(payment)) {
+  if (!paymentOptionsFor(method).includes(payment)) {
     return { error: "Please choose how payment will be made" };
   }
 
@@ -116,6 +162,8 @@ const validateOffer = (body) => {
 
   return {
     unitPrice: Math.round(unitPrice * 100) / 100,
+    method,
+    deliveryFee,
     pickupDate,
     pickupPlace,
     payment,
@@ -135,17 +183,28 @@ exports.makeOffer = async (req, res) => {
       return res.status(400).json({ message: "The terms of this deal are already settled" });
     }
 
-    const offer = validateOffer(req.body);
+    const offer = validateOffer(req.body, deal);
     if (offer.error) return res.status(400).json({ message: offer.error });
 
     // A new offer replaces whatever was on the table (it's a counter-offer
     // if the other side made the last one).
     const [result] = await db.query(
       `UPDATE transactions
-       SET offer_unit_price = ?, offer_pickup_date = ?, offer_pickup_place = ?, offer_payment = ?,
-           offer_note = ?, offer_by = ?, offer_at = NOW(), terms_agreed_at = NULL
+       SET offer_unit_price = ?, offer_method = ?, offer_delivery_fee = ?, offer_pickup_date = ?,
+           offer_pickup_place = ?, offer_payment = ?, offer_note = ?, offer_by = ?, offer_at = NOW(),
+           terms_agreed_at = NULL
        WHERE id = ? AND status = 'Pending' AND workflow_step IN ('Inquiry', 'Negotiation') AND ${NO_OPEN_CANCEL}`,
-      [offer.unitPrice, offer.pickupDate, offer.pickupPlace, offer.payment, offer.note, userId, deal.id]
+      [
+        offer.unitPrice,
+        offer.method,
+        offer.deliveryFee,
+        offer.pickupDate,
+        offer.pickupPlace,
+        offer.payment,
+        offer.note,
+        userId,
+        deal.id,
+      ]
     );
 
     if (result.affectedRows === 0) {
@@ -159,6 +218,7 @@ exports.makeOffer = async (req, res) => {
       quantity: deal.quantity,
       listingWeight: deal.listing_weight,
       actualWeightKg: deal.actual_weight_kg,
+      deliveryFee: offer.deliveryFee,
     });
     const totalLabel = deal.unit === "kg_live" && !deal.actual_weight_kg ? "est. total" : "total";
 
@@ -167,7 +227,12 @@ exports.makeOffer = async (req, res) => {
       userId,
       `💰 ${isCounter ? "Counter-offer" : "Offer"}: ${peso(offer.unitPrice)}/${priceBasis(deal.unit)} ` +
         `(${peso(estimate)} ${totalLabel} for ${deal.quantity} ${deal.unit === "kg_live" ? "head" : priceBasis(deal.unit)}) · ` +
-        `Pickup ${formatPickupDate(offer.pickupDate)} at ${offer.pickupPlace} · ${offer.payment}` +
+        `${handoverText({
+          method: offer.method,
+          date: offer.pickupDate,
+          place: offer.pickupPlace,
+          deliveryFee: offer.deliveryFee,
+        })} · ${offer.payment}` +
         (offer.note ? ` · "${offer.note}"` : "")
     );
 
@@ -213,6 +278,7 @@ exports.acceptOffer = async (req, res) => {
       quantity: deal.quantity,
       listingWeight: deal.listing_weight,
       actualWeightKg: deal.actual_weight_kg,
+      deliveryFee: deal.offer_method === "delivery" ? deal.offer_delivery_fee : 0,
     });
 
     // Only accepts the exact offer that was read — if it was countered in
@@ -236,8 +302,17 @@ exports.acceptOffer = async (req, res) => {
       deal,
       userId,
       `✅ Deal agreed at ${peso(deal.offer_unit_price)}/${priceBasis(deal.unit)} — ${peso(amount)}${
-        needsWeighing ? " estimated; the final amount is set when the animals are weighed at pickup" : ""
-      }. Pickup ${formatPickupDate(deal.offer_pickup_date)} at ${deal.offer_pickup_place} · ${deal.offer_payment}.`
+        needsWeighing
+          ? ` estimated; the final amount is set when the animals are weighed at ${
+              deal.offer_method === "delivery" ? "delivery" : "pickup"
+            }`
+          : ""
+      }. ${handoverText({
+        method: deal.offer_method,
+        date: deal.offer_pickup_date,
+        place: deal.offer_pickup_place,
+        deliveryFee: deal.offer_delivery_fee,
+      })} · ${deal.offer_payment}.`
     );
 
     await createNotification(
@@ -283,8 +358,17 @@ exports.recordWeight = async (req, res) => {
     const actualWeightKg = Math.round(weight * 100) / 100;
 
     // The agreed price if terms were settled, otherwise the listed one.
+    // An agreed delivery fee stays on top of the weighed amount.
     const unitPrice = deal.terms_agreed_at ? deal.offer_unit_price : deal.listing_price;
-    const amount = computeDealAmount({ unit: deal.unit, unitPrice, quantity: deal.quantity, actualWeightKg });
+    const deliveryFee =
+      deal.terms_agreed_at && deal.offer_method === "delivery" ? Number(deal.offer_delivery_fee) || 0 : 0;
+    const amount = computeDealAmount({
+      unit: deal.unit,
+      unitPrice,
+      quantity: deal.quantity,
+      actualWeightKg,
+      deliveryFee,
+    });
 
     const [result] = await db.query(
       `UPDATE transactions
@@ -302,7 +386,9 @@ exports.recordWeight = async (req, res) => {
       userId,
       `⚖️ ${deal.actual_weight_kg ? "Weight corrected" : "Weighed"}: ${actualWeightKg.toLocaleString()} kg total for ${
         deal.quantity
-      } head × ${peso(unitPrice)}/kg = ${peso(amount)}. Please check and confirm.`
+      } head × ${peso(unitPrice)}/kg${deliveryFee > 0 ? ` + ${peso(deliveryFee)} delivery fee` : ""} = ${peso(
+        amount
+      )}. Please check and confirm.`
     );
 
     await createNotification(
@@ -318,3 +404,6 @@ exports.recordWeight = async (req, res) => {
     res.status(500).json({ message: "Server error recording the weight" });
   }
 };
+
+// Exported for tests.
+exports.validateOffer = validateOffer;

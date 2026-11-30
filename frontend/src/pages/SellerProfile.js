@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { ArrowLeft, MapPin, BadgeCheck, Navigation } from "lucide-react";
+import FulfillmentBadge from "../components/FulfillmentBadge";
 import { getProductIcon, formatPrice, getListingPlaceholder } from "../utils/productCatalog";
 
 import { useNavigate, useParams } from "react-router-dom";
@@ -235,6 +236,8 @@ function SellerProfile() {
                       </>
                     )}
                   </p>
+
+                  <FulfillmentBadge options={item.fulfillment_options} className="seller-listing-fulfillment" />
 
                   <button
                     className="seller-listing-details-btn"

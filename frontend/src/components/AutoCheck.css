@@ -1,0 +1,91 @@
+/* Automatic document checks: the result list and badge (farmer and MAO). */
+.auto-check {
+  margin: 14px 0;
+  padding: 14px;
+  border: 1px solid #e8e2d4;
+  border-radius: 14px;
+  background: #fffdf8;
+  text-align: left;
+}
+
+.auto-check h4 {
+  margin: 0 0 10px;
+  color: #0f3d2e;
+  font-size: 14px;
+}
+
+.auto-check ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auto-check li {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.auto-check li svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.auto-check li strong {
+  display: block;
+  color: #1f2a24;
+}
+
+.auto-check li em {
+  margin-left: 4px;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.auto-check li span {
+  color: #667085;
+  overflow-wrap: anywhere;
+}
+
+.auto-check li.passed svg,
+.auto-check li.passed em {
+  color: #18794e;
+}
+
+.auto-check li.review svg,
+.auto-check li.review em {
+  color: #9a6b12;
+}
+
+.auto-check li.failed svg,
+.auto-check li.failed em {
+  color: #b42318;
+}
+
+.auto-check-badge {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.auto-check-badge.passed {
+  background: #e7f6ec;
+  color: #18794e;
+}
+
+.auto-check-badge.review {
+  background: #fdf3e1;
+  color: #8a5d0c;
+}
+
+.auto-check-badge.failed {
+  background: #fdecea;
+  color: #b42318;
+}

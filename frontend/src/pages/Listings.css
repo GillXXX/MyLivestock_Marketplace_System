@@ -996,7 +996,7 @@ body {
   gap: 8px;
 }
 
-.listing-modal-documents a {
+.listing-modal-documents button {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1011,7 +1011,7 @@ body {
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.listing-modal-documents a:hover {
+.listing-modal-documents button:hover {
   background: var(--soft);
   border-color: var(--accent);
 }
@@ -1137,7 +1137,7 @@ body {
     padding: 6px 16px 20px;
   }
 
-  .premium-listings-page .listing-modal-documents a {
+  .premium-listings-page .listing-modal-documents button {
     min-height: 40px;
   }
 }
@@ -1175,4 +1175,10 @@ body {
   margin-top: 4px;
   color: #b42318;
   font-size: 12.5px;
+}
+
+.listing-modal-documents button {
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }

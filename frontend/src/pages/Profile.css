@@ -1455,3 +1455,46 @@ textarea {
   color: var(--primary);
   font-weight: 800;
 }
+
+/* Account verification: RSBSA number and file boxes */
+.seller-rsbsa {
+  display: block;
+  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.seller-rsbsa span {
+  color: #667085;
+  font-weight: 500;
+}
+
+.seller-rsbsa input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 5px;
+  padding: 0 14px;
+  border: 1.5px solid #e5e1d6;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 500;
+}
+
+.verification-upload-grid .upload-dropzone {
+  position: relative;
+  cursor: pointer;
+}
+
+.seller-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.upload-dropzone:focus-within {
+  outline: 2px solid #d7a24d;
+  outline-offset: 2px;
+}

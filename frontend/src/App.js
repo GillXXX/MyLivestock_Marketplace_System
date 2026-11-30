@@ -15,6 +15,8 @@ import ResetPassword from "./pages/ResetPassword";
 import Onboarding from "./pages/Onboarding";
 import NotFound from "./pages/NotFound";
 import PrivacyNotice from "./pages/PrivacyNotice";
+import HelpCenter from "./pages/HelpCenter";
+import PublicUserManual from "./pages/PublicUserManual";
 
 
 /* =========================
@@ -85,6 +87,11 @@ function App() {
         <Route
           path="/privacy"
           element={<PrivacyNotice />}
+        />
+
+        <Route
+          path="/manual"
+          element={<PublicUserManual />}
         />
 
         <Route
@@ -168,6 +175,11 @@ function App() {
           <Route
             path="/farmer-settings"
             element={<AccountSettings role="farmer" />}
+          />
+
+          <Route
+            path="/farmer-help"
+            element={<HelpCenter manualKey="farmer" />}
           />
         </Route>
 
@@ -254,6 +266,11 @@ function App() {
             path="/admin-map"
             element={<AdminMapMonitoring />}
           />
+
+          <Route
+            path="/admin-help"
+            element={<HelpCenter manualKey="admin" />}
+          />
         </Route>
 
         {/* =========================
@@ -312,6 +329,11 @@ function App() {
           <Route
             path="/buyer-settings"
             element={<AccountSettings role="buyer" />}
+          />
+
+          <Route
+            path="/buyer-help"
+            element={<HelpCenter manualKey="buyer" />}
           />
 
           <Route

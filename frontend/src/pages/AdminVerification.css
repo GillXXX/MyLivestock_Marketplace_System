@@ -1544,3 +1544,89 @@
     justify-content: center;
   }
 }
+
+/* One line per required document: attached (linked), old barangay
+   certificate, or missing. */
+.doc-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-checklist li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+.doc-checklist li svg {
+  flex-shrink: 0;
+}
+
+.doc-checklist li.present,
+.doc-checklist li.present a {
+  color: var(--primary);
+}
+
+.doc-checklist a:hover {
+  text-decoration: underline;
+}
+
+.doc-checklist li.legacy,
+.doc-checklist li.legacy a {
+  color: #9a6b12;
+}
+
+.doc-checklist li.missing {
+  color: #b42318;
+}
+
+.doc-checklist li.none {
+  color: var(--muted, #6b7280);
+}
+
+.doc-checklist small {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.doc-checklist small {
+  background: #fff4e0;
+}
+
+.doc-checklist li.missing small {
+  background: #ffe5e5;
+}
+
+.guide-doc-list li span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.guide-doc-list li small {
+  font-size: 11px;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.doc-checklist-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}

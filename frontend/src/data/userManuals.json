@@ -1,0 +1,4048 @@
+{
+  "version": "1.0",
+  "accounts": {
+    "farmer": "junrey.sumampao@seed.herdmarket.test",
+    "farmer2": "rogelio.ompad@seed.herdmarket.test",
+    "buyer": "ariel.cuizon@seed.herdmarket.test",
+    "buyerOffer": "rosalie.saligumba@seed.herdmarket.test",
+    "buyerConfirm": "markanthony.galagar@seed.herdmarket.test",
+    "admin": "admin@herdmarket.com"
+  },
+  "manuals": {
+    "farmer": {
+      "title": "Farmer Guide",
+      "intro": "How to get verified, post your livestock and farm products, talk with buyers, agree on a deal and record the sale on VOLT.",
+      "editions": [
+        {
+          "key": "farmer",
+          "title": "Farmer Guide",
+          "pdf": "VOLT-User-Manual-Farmer.pdf"
+        }
+      ],
+      "sections": [
+        {
+          "id": "getting-started",
+          "title": "Getting started",
+          "summary": "This manual shows farmers, step by step and with pictures, how to use every feature of their VOLT account: from creating the account and getting verified, to posting listings, agreeing on deals and recording sales.",
+          "blocks": [
+            {
+              "type": "h",
+              "text": "About VOLT"
+            },
+            {
+              "type": "p",
+              "text": "**VOLT (Veruela Online Livestock Trade)** is a web-based marketplace where verified farmers of Veruela, Agusan del Sur sell livestock and farm products to buyers, while the **Municipal Agriculture Office (MAO)** verifies farmers, reviews listings and health documents, and monitors trade in the municipality."
+            },
+            {
+              "type": "h",
+              "text": "How to read the pictures and the steps"
+            },
+            {
+              "type": "legend"
+            },
+            {
+              "type": "list",
+              "items": [
+                "Each topic starts with a short explanation of what it is for and **where to find it in the menu**.",
+                "A picture shows the real page. A highlighted box with a numbered badge and a short label points to each part you will use, in the order you will use it.",
+                "Below the picture, the steps have the same numbers. Step 1 is the part marked 1 on the picture, and so on.",
+                "A green **Good to know** box gives a tip or a warning. Read it before you press the buttons.",
+                "The pictures in this manual use demonstration data. The names, prices and numbers shown are not real."
+              ]
+            },
+            {
+              "type": "h",
+              "text": "What you need"
+            },
+            {
+              "type": "list",
+              "items": [
+                "A phone, tablet or computer with an up-to-date browser, such as Chrome, Edge, Safari or Firefox.",
+                "An internet connection.",
+                "An email address you can open (for the sign-up code and password reset), or a Google account.",
+                "For farmers: a photo of a valid government ID and a barangay certificate, and, for live animals, a **Veterinary Health Certificate** (plus a **Certificate of Ownership / Transfer of Large Cattle** for cattle and carabao)."
+              ]
+            },
+            {
+              "type": "h",
+              "text": "Getting help"
+            },
+            {
+              "type": "p",
+              "text": "Inside VOLT, open **Help** in the menu for this manual, or press **Download PDF** for a printable copy. For account verification, listing reviews or anything that looks wrong, visit or call the **Municipal Agriculture Office in Veruela** and tell them the page and the time."
+            }
+          ]
+        },
+        {
+          "id": "roles",
+          "title": "Roles and what each can do",
+          "summary": "VOLT has a different account for each kind of user. Each account sees only the menu and pages it is allowed to use.",
+          "blocks": [
+            {
+              "type": "table",
+              "head": [
+                "Account",
+                "Who uses it",
+                "What the account does"
+              ],
+              "rows": [
+                [
+                  "Farmer",
+                  "Livestock raisers and farm producers in Veruela",
+                  "Gets verified by MAO, posts livestock and farm products, talks with buyers, agrees on deals and records sales."
+                ],
+                [
+                  "Buyer",
+                  "Anyone buying livestock or farm products",
+                  "Browses the marketplace and map, contacts sellers, makes offers or uses Buy Now, and confirms purchases."
+                ],
+                [
+                  "MAO Staff",
+                  "Personnel of the Municipal Agriculture Office",
+                  "Verifies farmers, reviews listings and health documents, monitors transactions and seller locations, and prints reports."
+                ],
+                [
+                  "Administrator",
+                  "The head of the MAO system",
+                  "Everything MAO Staff can do, plus managing users and staff accounts, system settings and the administrator account."
+                ],
+                [
+                  "Visitor",
+                  "Anyone without an account",
+                  "Sees the home page and the privacy notice, and can create a Farmer or Buyer account."
+                ]
+              ]
+            },
+            {
+              "type": "account"
+            }
+          ]
+        },
+        {
+          "id": "workflow",
+          "title": "The trading workflow at a glance",
+          "summary": "Every sale on VOLT follows the same steps, from a verified farmer's listing to a completed and recorded deal. As a **farmer**, you do steps 1, 2, 5, 6 and 7.",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "who": "Farmer",
+                  "title": "Register and get verified",
+                  "text": "The farmer creates an account and submits a government ID and barangay certificate. MAO checks them and marks the farmer **Verified**."
+                },
+                {
+                  "who": "Farmer",
+                  "title": "Post a listing",
+                  "text": "The farmer posts livestock or a farm product with photos, price and stock. Live animals carry a **Veterinary Health Certificate**, and cattle and carabao also carry a **Certificate of Ownership / Transfer of Large Cattle**."
+                },
+                {
+                  "who": "MAO",
+                  "title": "Review the listing",
+                  "text": "MAO checks the listing and its documents, then approves it (it goes live with an **MAO verified** badge) or rejects it with a reason."
+                },
+                {
+                  "who": "Buyer",
+                  "title": "Find and inquire",
+                  "text": "The buyer finds the listing in the Marketplace or Map Explorer and sends an **inquiry**, makes an **offer**, or uses **Buy Now**. The deal is at **Inquiry**."
+                },
+                {
+                  "who": "Buyer + Farmer",
+                  "title": "Agree on terms",
+                  "text": "In Messages they agree on price, **pickup or delivery** (with the date, place and any delivery fee), and payment. Offers and counter-offers move the deal to **Negotiation**."
+                },
+                {
+                  "who": "Buyer + Farmer",
+                  "title": "Confirm",
+                  "text": "Once one side accepts the other's offer, the deal moves to **Confirmation** and the stock is reserved for the buyer."
+                },
+                {
+                  "who": "Buyer",
+                  "title": "Pick up and complete",
+                  "text": "At pickup or delivery (the farmer records the actual weight for per-kg sales), the buyer confirms receipt. The deal is **Completed** and the stock goes down."
+                },
+                {
+                  "who": "MAO",
+                  "title": "Monitor and report",
+                  "text": "Every deal is recorded. MAO monitors transactions and seller locations and prints trade and verification reports."
+                }
+              ]
+            }
+          ],
+          "tips": [
+            "A deal's current step (**Inquiry → Negotiation → Confirmation → Completed**) is always shown in Messages and in Transactions."
+          ]
+        },
+        {
+          "id": "sign-in",
+          "title": "Signing in",
+          "summary": "Open VOLT in your browser and sign in with the email and password you registered with, or with your Google account.",
+          "figures": [
+            {
+              "id": "login",
+              "url": "/login",
+              "steps": [
+                {
+                  "text": "Type your **Email Address**.",
+                  "target": {
+                    "sel": "input[type=email]",
+                    "label": "Email Address"
+                  }
+                },
+                {
+                  "text": "Type your **Password**. Click the eye icon to show what you typed.",
+                  "target": {
+                    "sel": "input[type=password]",
+                    "label": "Password"
+                  }
+                },
+                {
+                  "text": "Click **Sign In**. VOLT opens the dashboard for your account type.",
+                  "target": {
+                    "sel": ".login-btn",
+                    "label": "Sign In"
+                  }
+                },
+                {
+                  "text": "Or click **Continue with Google** to sign in with your Google account.",
+                  "target": {
+                    "sel": ".social-login button",
+                    "label": "Google sign-in",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "Forgot your password? Click **Forgot password** and follow the code sent to your email.",
+                  "target": {
+                    "sel": "a[href='/forgot-password']",
+                    "label": "Forgot password",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "No account yet? Click **Create Account** (see the next section).",
+                  "target": {
+                    "sel": ".register-link a",
+                    "label": "Create Account",
+                    "labelPos": "right"
+                  }
+                }
+              ]
+            }
+          ],
+          "tips": [
+            "After 7 days you will be asked to sign in again.",
+            "Use **Logout** at the bottom of the menu when you are on a shared phone or computer."
+          ],
+          "where": "Home page → **Sign In**"
+        },
+        {
+          "id": "forgot-password",
+          "title": "Forgot your password",
+          "summary": "If you cannot remember your password, VOLT can email you a link to set a new one.",
+          "where": "Sign-in page → **Forgot password**",
+          "figures": [
+            {
+              "id": "forgot-password",
+              "url": "/forgot-password",
+              "steps": [
+                {
+                  "text": "Type the **email address** of your account.",
+                  "target": {
+                    "sel": "input[type=email]",
+                    "label": "Email Address"
+                  }
+                },
+                {
+                  "text": "Click **Send Reset Link**. VOLT emails you a link to set a new password.",
+                  "target": {
+                    "sel": ".login-btn",
+                    "label": "Send link"
+                  }
+                },
+                {
+                  "text": "Remembered it? Click **Sign In** to go back.",
+                  "target": {
+                    "sel": ".register-link a",
+                    "text": "Sign In",
+                    "label": "Back to sign in",
+                    "labelPos": "below"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "reset-password",
+              "url": "/reset-password?token=sample",
+              "caption": "The page that opens from the link in the email.",
+              "steps": [
+                {
+                  "text": "Type a **new password**: at least 8 characters with an uppercase letter, a lowercase letter and a number.",
+                  "target": {
+                    "sel": "input[name=password]",
+                    "label": "New password"
+                  }
+                },
+                {
+                  "text": "Type it again to **confirm**.",
+                  "target": {
+                    "sel": "input[name=confirmPassword]",
+                    "label": "Confirm"
+                  }
+                },
+                {
+                  "text": "Click **Reset Password**, then sign in with the new password.",
+                  "target": {
+                    "sel": ".login-btn",
+                    "label": "Reset password",
+                    "labelPos": "below"
+                  }
+                }
+              ]
+            }
+          ],
+          "tips": [
+            "The reset link works for **1 hour** and only once. Request a new one if it has expired.",
+            "Not in your inbox? Check the **Spam** or **Promotions** folder."
+          ]
+        },
+        {
+          "id": "register",
+          "title": "Creating your account",
+          "summary": "Register once. Sign up with your email address (VOLT sends a 6-digit code to confirm it is yours), or with your Google account. Then fill in your details and choose your account type.",
+          "figures": [
+            {
+              "id": "register",
+              "url": "/register",
+              "steps": [
+                {
+                  "text": "Type your **Email Address**.",
+                  "target": {
+                    "sel": ".register-form input[type=email], input[type=email]",
+                    "label": "Email Address"
+                  }
+                },
+                {
+                  "text": "Click the button below it to receive a **6-digit verification code** by email.",
+                  "target": {
+                    "sel": ".register-btn",
+                    "label": "Send code"
+                  }
+                },
+                {
+                  "text": "Or sign up with **Google** instead.",
+                  "target": {
+                    "sel": "button",
+                    "text": "Google",
+                    "label": "Google sign-up",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "Type the **6-digit code** from your email on the next screen. Then the details form opens (next picture)."
+                }
+              ],
+              "caption": "Step 1: confirm your email, or use Google."
+            },
+            {
+              "id": "register-details",
+              "url": "/register",
+              "actions": [
+                {
+                  "eval": "history.replaceState({ usr: { googleSignup: { email: 'juan.delacruz@gmail.com', fullName: 'Juan Dela Cruz', signupToken: 'sample' } }, key: 'manual', idx: 0 }, '')"
+                },
+                {
+                  "reload": true
+                }
+              ],
+              "caption": "The account details form. It opens after the email code, or straight away after **Continue with Google** (shown here).",
+              "steps": [
+                {
+                  "text": "Type your **Full Name** as it appears on your ID.",
+                  "target": {
+                    "sel": "input[placeholder='Enter full name']",
+                    "label": "Full Name"
+                  }
+                },
+                {
+                  "text": "Type your **Phone Number** so buyers and sellers can reach you.",
+                  "target": {
+                    "sel": "input[placeholder='+63 912 345 6789']",
+                    "label": "Phone"
+                  }
+                },
+                {
+                  "text": "Create a **Password** and type it again to confirm.",
+                  "target": {
+                    "sel": "input[placeholder='Password']",
+                    "label": "Password"
+                  }
+                },
+                {
+                  "text": "Under **I am a**, choose **Farmer**.",
+                  "target": {
+                    "sel": ".register-role-grid",
+                    "label": "I am a",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "Tick the box to agree to the **privacy notice**.",
+                  "target": {
+                    "sel": ".privacy-consent",
+                    "label": "Privacy notice",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "Click the button to **create your account**. You are taken to your dashboard.",
+                  "target": {
+                    "sel": ".register-btn",
+                    "label": "Create account",
+                    "labelPos": "above"
+                  }
+                }
+              ],
+              "viewport": {
+                "height": 1420
+              }
+            }
+          ],
+          "where": "Home page → **Register** (or **Sign up** on the sign-in page)",
+          "tips": [
+            "With **Continue with Google** there is no code to type: Google has already confirmed your email.",
+            "No account is created until you finish the details form, so you can safely start again."
+          ]
+        },
+        {
+          "id": "dashboard",
+          "title": "Your dashboard",
+          "summary": "The dashboard is the first page after signing in. It sums up your listings, buyer inquiries, sales and open deals.",
+          "figures": [
+            {
+              "id": "farmer-dashboard",
+              "as": "farmer",
+              "url": "/farmer-dashboard",
+              "steps": [
+                {
+                  "text": "The **menu** on the left takes you to every part of the Farmer Portal. On a phone, tap the ☰ button at the top to open it.",
+                  "target": {
+                    "sel": "aside nav",
+                    "label": "Main menu",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "The **bell** shows new notifications (new messages, offers, listing approvals). Click it for a quick list.",
+                  "target": {
+                    "sel": ".bell-trigger",
+                    "label": "Notifications",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "**Post New Listing** is the quickest way to sell something.",
+                  "target": {
+                    "sel": ".hero-actions a, .hero-actions button",
+                    "text": "Post New Listing",
+                    "label": "Post New Listing",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "The **summary cards** count your active listings, buyer inquiries, completed sales and total trade value.",
+                  "target": {
+                    "sel": ".kpi-grid",
+                    "label": "Summary cards",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "If a listing was rejected or needs action, a red **attention** banner appears at the top. Click **Review** to fix it."
+                },
+                {
+                  "text": "**Help** at the bottom of the menu opens this manual at any time."
+                }
+              ]
+            }
+          ],
+          "where": "Menu → **Dashboard**"
+        },
+        {
+          "id": "verification",
+          "title": "Getting your account verified",
+          "summary": "Before you can post, the Municipal Agriculture Office (MAO) checks that you are a farmer in Veruela. Submit your documents once from your Profile page.",
+          "figures": [
+            {
+              "id": "farmer-verification",
+              "as": "farmer",
+              "url": "/profile",
+              "patch": [
+                {
+                  "url": "/api/farmer/profile",
+                  "set": {
+                    "verification_status": "Not Submitted",
+                    "verification_note": null,
+                    "is_verified": 0
+                  }
+                }
+              ],
+              "actions": [
+                {
+                  "scroll": {
+                    "sel": "h3",
+                    "text": "Account Verification"
+                  },
+                  "offset": 60
+                }
+              ],
+              "steps": [
+                {
+                  "text": "Click **Profile** in the menu and scroll down to **Account Verification**.",
+                  "target": {
+                    "sel": "aside a[href='/profile']",
+                    "label": "Profile",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Click **Valid Government ID** and choose a clear photo or PDF of your ID.",
+                  "target": {
+                    "sel": ".upload-dropzone",
+                    "text": "Government",
+                    "label": "Government ID"
+                  }
+                },
+                {
+                  "text": "Click **Barangay Certificate** and choose a photo or PDF of your certificate.",
+                  "target": {
+                    "sel": ".upload-dropzone",
+                    "text": "Barangay",
+                    "label": "Barangay Certificate"
+                  }
+                },
+                {
+                  "text": "Click **Submit for Verification**. The section changes to **Awaiting MAO review**.",
+                  "target": {
+                    "sel": "button",
+                    "text": "Submit for Verification",
+                    "label": "Submit",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "You will get a notification when MAO approves or rejects your documents. If rejected, the reason is shown here — fix it and submit again."
+                }
+              ]
+            }
+          ],
+          "tips": [
+            "Verified farmers get a **Verified Farmer** badge that buyers see on every listing.",
+            "Your current status is also shown at the top of **Settings**."
+          ],
+          "where": "Menu → **Profile** → Account Verification"
+        },
+        {
+          "id": "profile",
+          "title": "Updating your profile and farm location",
+          "summary": "Keep your contact details and farm pin up to date so buyers can see roughly where your farm is.",
+          "figures": [
+            {
+              "id": "farmer-profile",
+              "as": "farmer",
+              "url": "/profile",
+              "actions": [
+                {
+                  "click": {
+                    "sel": ".edit-btn"
+                  }
+                }
+              ],
+              "steps": [
+                {
+                  "text": "Click **Edit Profile** to unlock the fields (shown here already clicked).",
+                  "target": {
+                    "sel": ".profile-actions",
+                    "label": "Edit / Save",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "Click the **camera** icon to change your profile photo.",
+                  "target": {
+                    "sel": ".camera-btn",
+                    "label": "Photo",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Update your **name, phone number, barangay and purok**.",
+                  "target": {
+                    "sel": ".premium-form-grid, .profile-form-grid, form",
+                    "label": "Personal information",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "Click **Save** when you are done, or **Cancel** to discard changes."
+                }
+              ]
+            },
+            {
+              "id": "farmer-profile-map",
+              "as": "farmer",
+              "url": "/profile",
+              "actions": [
+                {
+                  "click": {
+                    "sel": ".edit-btn"
+                  }
+                },
+                {
+                  "scroll": {
+                    "sel": ".leaflet-container"
+                  },
+                  "offset": 220
+                }
+              ],
+              "caption": "Farm location map on the Profile page.",
+              "steps": [
+                {
+                  "text": "Pick your barangay to move the map there.",
+                  "target": {
+                    "sel": ".barangay-jump-select",
+                    "label": "Go to barangay"
+                  }
+                },
+                {
+                  "text": "Click on the map where your farm is to drop the pin. Buyers only see an approximate area, not your exact pin.",
+                  "target": {
+                    "sel": ".leaflet-container",
+                    "label": "Click to pin farm",
+                    "labelPos": "inside"
+                  }
+                },
+                {
+                  "text": "Or click **Use my location** while you are at the farm.",
+                  "target": {
+                    "sel": ".use-location-btn",
+                    "label": "Use my location"
+                  }
+                },
+                {
+                  "text": "Scroll up and click **Save**."
+                }
+              ]
+            }
+          ],
+          "where": "Menu → **Profile** → **Edit Profile**"
+        },
+        {
+          "id": "post-listing",
+          "title": "Posting livestock or farm products",
+          "summary": "Create a listing with a photo, price and details. Live animals need a Veterinary Health Certificate (and proof of ownership for cattle and carabao) so MAO can review the listing before buyers see it.",
+          "figures": [
+            {
+              "id": "farmer-post-top",
+              "as": "farmer",
+              "url": "/post",
+              "actions": [
+                {
+                  "scroll": {
+                    "sel": ".premium-post-card"
+                  },
+                  "offset": 20
+                }
+              ],
+              "steps": [
+                {
+                  "text": "Click **Post Livestock** in the menu.",
+                  "target": {
+                    "sel": "aside a[href='/post']",
+                    "label": "Post Livestock",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Click **Choose Photo** to upload a clear **photo** of the animal or product (or paste an image link below it).",
+                  "target": {
+                    "sel": ".premium-upload-box",
+                    "label": "Product photo"
+                  }
+                },
+                {
+                  "text": "For live animals, upload each document in its own slot: the **Veterinary Health Certificate** from the Municipal or Provincial Veterinarian, and for cattle and carabao the **Certificate of Ownership / Transfer of Large Cattle** from the Municipal Treasurer. Click **Choose file** on each. MAO checks them before the listing goes live. Farm products don't need any.",
+                  "target": {
+                    "sel": ".doc-slots",
+                    "label": "Health & ownership documents"
+                  }
+                },
+                {
+                  "text": "Choose **what you are selling** (Swine, Cattle, Goat, Poultry, Eggs, Vegetables...).",
+                  "target": {
+                    "sel": "select",
+                    "label": "Product type"
+                  }
+                },
+                {
+                  "text": "Type the **breed** (or variety, for farm products).",
+                  "target": {
+                    "sel": "input[placeholder='Enter livestock breed']",
+                    "label": "Breed"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "farmer-post-bottom",
+              "as": "farmer",
+              "url": "/post",
+              "actions": [
+                {
+                  "scroll": {
+                    "sel": "input[placeholder='Price per head']"
+                  },
+                  "offset": 190
+                }
+              ],
+              "steps": [
+                {
+                  "text": "Fill in the **age** and **average weight per head**.",
+                  "target": {
+                    "sel": "input[placeholder='Example: 8 months']",
+                    "label": "Age"
+                  }
+                },
+                {
+                  "text": "Enter the **price**.",
+                  "target": {
+                    "sel": "input[placeholder='Price per head']",
+                    "label": "Price"
+                  }
+                },
+                {
+                  "text": "Choose the **selling unit**: **per head**, or **per kg (live weight)**. For live weight, the final amount is set when the animal is weighed at pickup or delivery.",
+                  "target": {
+                    "sel": "select",
+                    "text": "per kg",
+                    "label": "Selling unit"
+                  }
+                },
+                {
+                  "text": "Enter how many are **available**.",
+                  "target": {
+                    "sel": "input[placeholder='Number of head available']",
+                    "label": "Quantity"
+                  }
+                },
+                {
+                  "text": "Choose **how buyers can get it**: **Pickup only**, **Delivery only**, or **Pickup or delivery**. The date, place and any delivery fee are agreed with each buyer in the deal.",
+                  "target": {
+                    "sel": ".fulfillment-choices",
+                    "label": "Pickup / delivery",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Write a **description**: feeding, vaccinations, where to pick up.",
+                  "target": {
+                    "sel": "textarea",
+                    "label": "Description"
+                  }
+                },
+                {
+                  "text": "Scroll down and click **Publish Listing**."
+                }
+              ]
+            }
+          ],
+          "tips": [
+            "Live animal listings show as **Pending** until MAO approves them. Farm products like eggs and vegetables may go live right away.",
+            "The form saves itself as you type, so a dropped connection won't lose your work.",
+            "You must be a **verified** farmer to publish (see *Getting your account verified*)."
+          ],
+          "where": "Menu → **Post Livestock**"
+        },
+        {
+          "id": "my-listings",
+          "title": "Managing your listings",
+          "summary": "See every listing you have posted, its review status, and how many people viewed it.",
+          "figures": [
+            {
+              "id": "farmer-listings",
+              "as": "farmer",
+              "url": "/listings",
+              "steps": [
+                {
+                  "text": "**Search** your listings by name.",
+                  "target": {
+                    "sel": "input[placeholder='Search listings...']",
+                    "label": "Search"
+                  }
+                },
+                {
+                  "text": "Filter by **type** and **status** (Available, Pending, Sold, Draft).",
+                  "target": {
+                    "sel": "select",
+                    "nth": 1,
+                    "label": "Status filter"
+                  }
+                },
+                {
+                  "text": "**Create Listing** starts a new listing.",
+                  "target": {
+                    "sel": ".create-btn",
+                    "label": "New listing",
+                    "labelPos": "left"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "farmer-listings-cards",
+              "as": "farmer",
+              "url": "/listings",
+              "actions": [
+                {
+                  "scroll": {
+                    "sel": ".details-btn"
+                  },
+                  "offset": 330
+                }
+              ],
+              "steps": [
+                {
+                  "text": "Each **card** shows the photo, price, location and status of one listing.",
+                  "target": {
+                    "sel": "h3",
+                    "text": "Native",
+                    "label": "Listing",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "**View Details** shows the listing as buyers see it, with MAO's review note.",
+                  "target": {
+                    "sel": ".details-btn",
+                    "label": "View Details",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "The **pencil** opens the listing for editing.",
+                  "target": {
+                    "sel": ".listing-edit-btn",
+                    "label": "Edit",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "The **trash** icon removes the listing.",
+                  "target": {
+                    "sel": ".delete-btn",
+                    "label": "Remove",
+                    "labelPos": "below"
+                  }
+                }
+              ]
+            }
+          ],
+          "tips": [
+            "**Pending** – waiting for MAO review. **Available** – buyers can see it. **Sold** – stock reached zero. **Draft** – not submitted yet. **Rejected** – open it to read MAO's reason, fix it and resubmit.",
+            "Stock goes down automatically when a sale is completed."
+          ],
+          "where": "Menu → **My Listings**"
+        },
+        {
+          "id": "messages",
+          "title": "Messages and agreeing on a deal",
+          "summary": "Buyers contact you through Messages. When a buyer starts a deal, the agreed price, pickup or delivery, and payment are settled in the bar above the chat.",
+          "figures": [
+            {
+              "id": "farmer-messages",
+              "as": "farmer",
+              "url": "/farmer-messages",
+              "steps": [
+                {
+                  "text": "Your **conversations**. Click one to open it. Bold names have unread messages.",
+                  "target": {
+                    "sel": ".chat-list",
+                    "label": "Conversations",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "The **deal bar** shows the deal step and the current offer.",
+                  "target": {
+                    "sel": ".deal-terms-bar",
+                    "label": "Deal bar",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "Click **Accept** to agree to the buyer's offer, or **Counter** to propose a different price, pickup or delivery, date or payment.",
+                  "target": {
+                    "sel": ".deal-terms-btn",
+                    "text": "Accept",
+                    "label": "Accept / Counter",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "Type your message and press **Enter** or the send button.",
+                  "target": {
+                    "sel": "textarea",
+                    "label": "Message",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "Use the **camera** button to send photos of the animal.",
+                  "target": {
+                    "sel": ".chat-camera-btn",
+                    "label": "Photo",
+                    "labelPos": "above"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "farmer-offer",
+              "as": "farmer",
+              "url": "/farmer-messages",
+              "actions": [
+                {
+                  "click": {
+                    "sel": ".deal-terms-btn",
+                    "text": "Counter"
+                  }
+                }
+              ],
+              "caption": "The offer form opened from Counter (or Make an offer).",
+              "steps": [
+                {
+                  "text": "Set the **price**. The total for the quantity is worked out for you.",
+                  "target": {
+                    "sel": ".deal-modal label",
+                    "nth": 0,
+                    "label": "Price"
+                  }
+                },
+                {
+                  "text": "Choose **Pickup** (the buyer collects at the farm) or **Delivery** (the farmer brings it to the buyer). A method the listing doesn't offer is greyed out.",
+                  "target": {
+                    "sel": ".deal-method",
+                    "label": "Pickup or delivery",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Pick the **date** and **place**: the pickup place for a pickup, or the buyer's **delivery address** for a delivery. A delivery also needs a **delivery fee** (0 for free delivery), which is added to the total.",
+                  "target": {
+                    "sel": ".deal-modal label",
+                    "nth": 3,
+                    "label": "Date & place",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Choose how the buyer will **pay**, and add an optional note.",
+                  "target": {
+                    "sel": ".deal-modal label",
+                    "nth": 5,
+                    "label": "Payment",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Send the offer. The buyer can accept or counter. Once someone accepts, the deal moves to **Confirmation**.",
+                  "target": {
+                    "sel": ".deal-modal button[type=submit]",
+                    "label": "Send offer",
+                    "labelPos": "above"
+                  }
+                }
+              ]
+            }
+          ],
+          "tips": [
+            "For animals sold **per kg (live weight)**, click **Record weight** in the deal bar at pickup or delivery. The final amount is calculated from the actual weight."
+          ],
+          "where": "Menu → **Messages**"
+        },
+        {
+          "id": "transactions",
+          "title": "Tracking your sales",
+          "summary": "Transactions lists every deal with its step: Inquiry → Negotiation → Confirmation → Completed.",
+          "figures": [
+            {
+              "id": "farmer-transactions",
+              "as": "farmer",
+              "url": "/farmer-transactions",
+              "steps": [
+                {
+                  "text": "Click **Transactions** in the menu.",
+                  "target": {
+                    "sel": "aside a[href='/farmer-transactions']",
+                    "label": "Transactions",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "The **summary cards** show total, pending and completed sales and their value.",
+                  "target": {
+                    "sel": ".stats-grid, .transaction-stats, .kpi-grid, .summary-grid",
+                    "label": "Sales summary",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "The **workflow** shows the four steps every deal goes through.",
+                  "target": {
+                    "sel": "h3",
+                    "text": "Structured Trading Workflow",
+                    "label": "Workflow",
+                    "labelPos": "right"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "farmer-transactions-list",
+              "as": "farmer",
+              "url": "/farmer-transactions",
+              "actions": [
+                {
+                  "scroll": {
+                    "sel": "h3",
+                    "text": "Sales Transaction Records"
+                  },
+                  "offset": 140
+                }
+              ],
+              "steps": [
+                {
+                  "text": "**Search** by buyer or product, or filter by status and type.",
+                  "target": {
+                    "sel": "input[placeholder^='Search transaction']",
+                    "label": "Search & filter"
+                  }
+                },
+                {
+                  "text": "Each **record** shows the buyer, quantity, amount and current step.",
+                  "target": {
+                    "sel": "h3",
+                    "text": "Sales Transaction Records",
+                    "label": "Records",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "On a pending deal, use **Advance to …** to move it forward, or **Decline Offer** to turn it down. When the buyer asks to cancel, you can **approve** or **reject** the request here."
+                },
+                {
+                  "text": "The sale is **Completed** when the buyer confirms they received the items. Stock is then reduced automatically."
+                }
+              ]
+            }
+          ],
+          "where": "Menu → **Transactions**"
+        },
+        {
+          "id": "notifications",
+          "title": "Notifications",
+          "summary": "Every listing decision, buyer message and deal update is listed in Notifications.",
+          "figures": [
+            {
+              "id": "farmer-notifications",
+              "viewport": {
+                "height": 960
+              },
+              "as": "farmer",
+              "url": "/farmer-notifications",
+              "steps": [
+                {
+                  "text": "**Categories** count each kind of notification.",
+                  "target": {
+                    "sel": ".notification-categories-panel",
+                    "label": "Categories",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "**Search** and filter by type or read status.",
+                  "target": {
+                    "sel": ".notification-toolbar",
+                    "label": "Search & filters"
+                  }
+                },
+                {
+                  "text": "**Mark all as read** clears the unread count.",
+                  "target": {
+                    "sel": ".mark-all-btn",
+                    "label": "Mark all as read",
+                    "labelPos": "left"
+                  }
+                }
+              ]
+            }
+          ],
+          "tips": [
+            "Click a notification to jump to the listing, chat or transaction it is about."
+          ],
+          "where": "Menu → **Notifications**"
+        },
+        {
+          "id": "settings",
+          "title": "Account settings and password",
+          "summary": "Change your password and see your verification status.",
+          "figures": [
+            {
+              "id": "farmer-settings",
+              "viewport": {
+                "height": 960
+              },
+              "as": "farmer",
+              "url": "/farmer-settings",
+              "steps": [
+                {
+                  "text": "Your **account status** (verified, pending or rejected).",
+                  "target": {
+                    "sel": ".settings-hero",
+                    "label": "Account status",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "Type your **current password**, then the **new password** twice.",
+                  "target": {
+                    "sel": "input[placeholder='Enter current password']",
+                    "label": "Current password"
+                  }
+                },
+                {
+                  "text": "Click **Update Password**.",
+                  "target": {
+                    "sel": ".settings-save-btn",
+                    "label": "Update Password",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "**Log Out** signs you out of this device.",
+                  "target": {
+                    "sel": ".settings-logout-btn",
+                    "label": "Log Out",
+                    "labelPos": "left"
+                  }
+                }
+              ]
+            }
+          ],
+          "where": "Menu → **Settings**"
+        },
+        {
+          "id": "help",
+          "title": "Using this help manual",
+          "summary": "This manual is always available from Help in the menu, and you can download it as a printable PDF.",
+          "figures": [
+            {
+              "id": "farmer-help",
+              "as": "farmer",
+              "url": "/farmer-help",
+              "steps": [
+                {
+                  "text": "Click **Help** in the menu.",
+                  "target": {
+                    "sel": "aside a[href='/farmer-help']",
+                    "label": "Help",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "**Download PDF** saves a printable copy of the manual for your account.",
+                  "target": {
+                    "sel": ".help-download-btn",
+                    "label": "Download PDF",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "**Print manual** opens the same PDF in a new tab, ready to print.",
+                  "target": {
+                    "sel": ".help-print-btn",
+                    "label": "Print manual",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "**Search** the manual. The Contents list shows only the topics that match.",
+                  "target": {
+                    "sel": ".help-search",
+                    "label": "Search",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "Click any topic in **Contents** to jump to it.",
+                  "target": {
+                    "sel": ".help-contents-cols button",
+                    "label": "Jump to a topic",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Click any picture to see it larger. The green **Contents** button at the bottom right brings you back to the list."
+                }
+              ]
+            }
+          ],
+          "tips": [
+            "Still stuck? Visit or call the Municipal Agriculture Office in Veruela."
+          ],
+          "where": "Menu → **Help**"
+        },
+        {
+          "id": "phone",
+          "title": "Using VOLT on a phone or tablet",
+          "summary": "VOLT works in the browser of any phone or tablet. No app needs to be installed. On a small screen the menu is folded away behind the menu button.",
+          "where": "The **menu** button at the top left of every page",
+          "figures": [
+            {
+              "id": "farmer-phone",
+              "as": "farmer",
+              "url": "/farmer-dashboard",
+              "viewport": {
+                "width": 390,
+                "height": 844,
+                "isMobile": true,
+                "hasTouch": true,
+                "deviceScaleFactor": 2
+              },
+              "phone": true,
+              "caption": "VOLT on a phone. The menu is folded away to make room for the page.",
+              "steps": [
+                {
+                  "text": "Tap the **menu** button to open the menu.",
+                  "target": {
+                    "sel": ".farmer-mobile-menu-btn",
+                    "label": "Menu",
+                    "labelPos": "below"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "farmer-phone-menu",
+              "as": "farmer",
+              "url": "/farmer-dashboard",
+              "viewport": {
+                "width": 390,
+                "height": 844,
+                "isMobile": true,
+                "hasTouch": true,
+                "deviceScaleFactor": 2
+              },
+              "phone": true,
+              "actions": [
+                {
+                  "click": {
+                    "sel": ".farmer-mobile-menu-btn"
+                  }
+                },
+                {
+                  "scroll": {
+                    "sel": "aside a[href='/farmer-help']"
+                  },
+                  "offset": 420
+                }
+              ],
+              "caption": "The menu opened on a phone.",
+              "steps": [
+                {
+                  "text": "Tap a page to open it. The menu closes by itself.",
+                  "target": {
+                    "sel": "aside a[href='/farmer-dashboard']",
+                    "label": "Pages",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "**Help** opens this manual on your phone.",
+                  "target": {
+                    "sel": "aside a[href='/farmer-help']",
+                    "label": "Help",
+                    "labelPos": "below"
+                  }
+                }
+              ]
+            }
+          ],
+          "tips": [
+            "Want VOLT on your home screen? In Chrome, open the browser menu (⋮) and choose **Add to Home screen**. On iPhone Safari, tap **Share → Add to Home Screen**.",
+            "Turn the phone sideways to see wide tables more easily."
+          ]
+        },
+        {
+          "id": "security",
+          "title": "Privacy and security",
+          "summary": "VOLT protects your account and your personal details. Here is what it does, and what you should do.",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "**Only verified farmers can post.** MAO checks every farmer's ID and barangay certificate, so buyers trade with real farmers of Veruela.",
+                "**Your exact farm location is private.** Buyers see only an approximate area on the map, never your exact pin.",
+                "**Your documents are private.** Your ID and certificates are seen only by MAO, not by buyers.",
+                "**Passwords are stored encrypted.** Nobody, not even MAO, can read your password.",
+                "**Sign-in is protected.** Repeated wrong passwords pause sign-in for 15 minutes."
+              ]
+            }
+          ],
+          "tips": [
+            "Never share your password. MAO will never ask for it.",
+            "Always **Logout** on a shared or borrowed phone or computer."
+          ]
+        },
+        {
+          "id": "faq",
+          "title": "Troubleshooting and FAQ",
+          "summary": "Answers to the problems and questions users run into most.",
+          "blocks": [
+            {
+              "type": "faq",
+              "items": [
+                {
+                  "q": "Why can't I post a listing?",
+                  "a": "Only **verified** farmers can publish. Submit your ID and barangay certificate from **Profile** and wait for MAO's approval."
+                },
+                {
+                  "q": "My listing still says Pending.",
+                  "a": "Live animals are checked by MAO before buyers can see them. Make sure the **Veterinary Health Certificate** (and the **Certificate of Ownership / Transfer of Large Cattle** for cattle and carabao) is attached and readable. You get a notification once it is approved."
+                },
+                {
+                  "q": "My listing was rejected.",
+                  "a": "Open it from **My Listings** → **View Details** to read MAO's reason, fix it with the **pencil** button, and submit it again."
+                },
+                {
+                  "q": "A buyer asked to cancel a deal.",
+                  "a": "Approve or decline the request in **Transactions**. If you do not answer within **48 hours**, the cancellation is approved automatically and the reserved stock returns to your listing."
+                },
+                {
+                  "q": "The animal weighs more or less than listed.",
+                  "a": "For animals sold **per kg**, click **Record weight** in the deal bar at pickup or delivery. The final amount is computed from the actual weight."
+                },
+                {
+                  "q": "It says “Too many login attempts”.",
+                  "a": "For your safety VOLT pauses sign-in after several wrong passwords. Wait **15 minutes** and try again, or use **Forgot password**."
+                },
+                {
+                  "q": "The 6-digit code did not arrive.",
+                  "a": "Check your **Spam** folder, wait a minute and use **Resend code**. A code works for **10 minutes** only."
+                },
+                {
+                  "q": "My password is not accepted.",
+                  "a": "A password needs at least **8 characters** with an **uppercase** letter, a **lowercase** letter and a **number**, for example *Veruela2026*."
+                },
+                {
+                  "q": "I was signed out by myself.",
+                  "a": "For security, VOLT asks you to sign in again after **7 days**."
+                },
+                {
+                  "q": "A page looks wrong or doesn't load.",
+                  "a": "Check your internet connection, then reload the page (pull down on a phone, or press **Ctrl + F5** on a computer). If it keeps happening, tell MAO which page it was and at what time."
+                },
+                {
+                  "q": "Can the farmer deliver instead of the buyer picking up?",
+                  "a": "Yes, if the listing says **Delivery only** or **Pickup or delivery**. In the offer, choose **Delivery**, enter the delivery address and agree on a **delivery fee** (0 for free delivery). The fee is shown separately and added to the deal total."
+                },
+                {
+                  "q": "Does VOLT handle the payment?",
+                  "a": "No. VOLT records the agreed price and payment method (**Cash on pickup** or **on delivery**, **Down payment, balance on pickup/delivery**, or **Bank / GCash transfer**), plus any agreed delivery fee. The buyer pays the farmer directly as agreed in the deal."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "account": {
+        "who": "Livestock raisers and farm producers of Veruela who want to sell.",
+        "can": [
+          "Create an account and get verified by MAO",
+          "Keep a profile with contact details and the farm location",
+          "Post livestock and farm products, with photos and health documents",
+          "Manage listings: edit, remove, see review status and views",
+          "Answer buyers, make and accept offers, and agree on deals",
+          "Track sales and record the weight of animals sold per kg",
+          "Read notifications, change the password, and read this manual"
+        ],
+        "where": [
+          "**Dashboard**, **Post Livestock**, **My Listings**",
+          "**Messages**, **Transactions**, **Notifications**",
+          "**Profile**, **Settings**, **Help**"
+        ]
+      }
+    },
+    "buyer": {
+      "title": "Buyer Guide",
+      "intro": "How to find verified livestock and farm products in Veruela, contact sellers, agree on a price and complete your purchase on VOLT.",
+      "editions": [
+        {
+          "key": "buyer",
+          "title": "Buyer Guide",
+          "pdf": "VOLT-User-Manual-Buyer.pdf"
+        }
+      ],
+      "sections": [
+        {
+          "id": "getting-started",
+          "title": "Getting started",
+          "summary": "This manual shows buyers, step by step and with pictures, how to use every feature of their VOLT account: from creating the account and finding verified livestock and farm products, to agreeing on a price and completing a purchase.",
+          "blocks": [
+            {
+              "type": "h",
+              "text": "About VOLT"
+            },
+            {
+              "type": "p",
+              "text": "**VOLT (Veruela Online Livestock Trade)** is a web-based marketplace where verified farmers of Veruela, Agusan del Sur sell livestock and farm products to buyers, while the **Municipal Agriculture Office (MAO)** verifies farmers, reviews listings and health documents, and monitors trade in the municipality."
+            },
+            {
+              "type": "h",
+              "text": "How to read the pictures and the steps"
+            },
+            {
+              "type": "legend"
+            },
+            {
+              "type": "list",
+              "items": [
+                "Each topic starts with a short explanation of what it is for and **where to find it in the menu**.",
+                "A picture shows the real page. A highlighted box with a numbered badge and a short label points to each part you will use, in the order you will use it.",
+                "Below the picture, the steps have the same numbers. Step 1 is the part marked 1 on the picture, and so on.",
+                "A green **Good to know** box gives a tip or a warning. Read it before you press the buttons.",
+                "The pictures in this manual use demonstration data. The names, prices and numbers shown are not real."
+              ]
+            },
+            {
+              "type": "h",
+              "text": "What you need"
+            },
+            {
+              "type": "list",
+              "items": [
+                "A phone, tablet or computer with an up-to-date browser, such as Chrome, Edge, Safari or Firefox.",
+                "An internet connection.",
+                "An email address you can open (for the sign-up code and password reset), or a Google account.",
+                "For farmers: a photo of a valid government ID and a barangay certificate, and, for live animals, a **Veterinary Health Certificate** (plus a **Certificate of Ownership / Transfer of Large Cattle** for cattle and carabao)."
+              ]
+            },
+            {
+              "type": "h",
+              "text": "Getting help"
+            },
+            {
+              "type": "p",
+              "text": "Inside VOLT, open **Help** in the menu for this manual, or press **Download PDF** for a printable copy. For questions about a listing, message the seller. For anything that looks wrong, contact the **Municipal Agriculture Office in Veruela** and tell them the page and the time."
+            }
+          ]
+        },
+        {
+          "id": "roles",
+          "title": "Roles and what each can do",
+          "summary": "VOLT has a different account for each kind of user. Each account sees only the menu and pages it is allowed to use.",
+          "blocks": [
+            {
+              "type": "table",
+              "head": [
+                "Account",
+                "Who uses it",
+                "What the account does"
+              ],
+              "rows": [
+                [
+                  "Farmer",
+                  "Livestock raisers and farm producers in Veruela",
+                  "Gets verified by MAO, posts livestock and farm products, talks with buyers, agrees on deals and records sales."
+                ],
+                [
+                  "Buyer",
+                  "Anyone buying livestock or farm products",
+                  "Browses the marketplace and map, contacts sellers, makes offers or uses Buy Now, and confirms purchases."
+                ],
+                [
+                  "MAO Staff",
+                  "Personnel of the Municipal Agriculture Office",
+                  "Verifies farmers, reviews listings and health documents, monitors transactions and seller locations, and prints reports."
+                ],
+                [
+                  "Administrator",
+                  "The head of the MAO system",
+                  "Everything MAO Staff can do, plus managing users and staff accounts, system settings and the administrator account."
+                ],
+                [
+                  "Visitor",
+                  "Anyone without an account",
+                  "Sees the home page and the privacy notice, and can create a Farmer or Buyer account."
+                ]
+              ]
+            },
+            {
+              "type": "account"
+            }
+          ]
+        },
+        {
+          "id": "workflow",
+          "title": "The trading workflow at a glance",
+          "summary": "Every sale on VOLT follows the same steps, from a verified farmer's listing to a completed and recorded deal. As a **buyer**, you do steps 4 to 7.",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "who": "Farmer",
+                  "title": "Register and get verified",
+                  "text": "The farmer creates an account and submits a government ID and barangay certificate. MAO checks them and marks the farmer **Verified**."
+                },
+                {
+                  "who": "Farmer",
+                  "title": "Post a listing",
+                  "text": "The farmer posts livestock or a farm product with photos, price and stock. Live animals carry a **Veterinary Health Certificate**, and cattle and carabao also carry a **Certificate of Ownership / Transfer of Large Cattle**."
+                },
+                {
+                  "who": "MAO",
+                  "title": "Review the listing",
+                  "text": "MAO checks the listing and its documents, then approves it (it goes live with an **MAO verified** badge) or rejects it with a reason."
+                },
+                {
+                  "who": "Buyer",
+                  "title": "Find and inquire",
+                  "text": "The buyer finds the listing in the Marketplace or Map Explorer and sends an **inquiry**, makes an **offer**, or uses **Buy Now**. The deal is at **Inquiry**."
+                },
+                {
+                  "who": "Buyer + Farmer",
+                  "title": "Agree on terms",
+                  "text": "In Messages they agree on price, **pickup or delivery** (with the date, place and any delivery fee), and payment. Offers and counter-offers move the deal to **Negotiation**."
+                },
+                {
+                  "who": "Buyer + Farmer",
+                  "title": "Confirm",
+                  "text": "Once one side accepts the other's offer, the deal moves to **Confirmation** and the stock is reserved for the buyer."
+                },
+                {
+                  "who": "Buyer",
+                  "title": "Pick up and complete",
+                  "text": "At pickup or delivery (the farmer records the actual weight for per-kg sales), the buyer confirms receipt. The deal is **Completed** and the stock goes down."
+                },
+                {
+                  "who": "MAO",
+                  "title": "Monitor and report",
+                  "text": "Every deal is recorded. MAO monitors transactions and seller locations and prints trade and verification reports."
+                }
+              ]
+            }
+          ],
+          "tips": [
+            "A deal's current step (**Inquiry → Negotiation → Confirmation → Completed**) is always shown in Messages and in Transactions."
+          ]
+        },
+        {
+          "id": "sign-in",
+          "title": "Signing in",
+          "summary": "Open VOLT in your browser and sign in with the email and password you registered with, or with your Google account.",
+          "figures": [
+            {
+              "id": "login",
+              "url": "/login",
+              "steps": [
+                {
+                  "text": "Type your **Email Address**.",
+                  "target": {
+                    "sel": "input[type=email]",
+                    "label": "Email Address"
+                  }
+                },
+                {
+                  "text": "Type your **Password**. Click the eye icon to show what you typed.",
+                  "target": {
+                    "sel": "input[type=password]",
+                    "label": "Password"
+                  }
+                },
+                {
+                  "text": "Click **Sign In**. VOLT opens the dashboard for your account type.",
+                  "target": {
+                    "sel": ".login-btn",
+                    "label": "Sign In"
+                  }
+                },
+                {
+                  "text": "Or click **Continue with Google** to sign in with your Google account.",
+                  "target": {
+                    "sel": ".social-login button",
+                    "label": "Google sign-in",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "Forgot your password? Click **Forgot password** and follow the code sent to your email.",
+                  "target": {
+                    "sel": "a[href='/forgot-password']",
+                    "label": "Forgot password",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "No account yet? Click **Create Account** (see the next section).",
+                  "target": {
+                    "sel": ".register-link a",
+                    "label": "Create Account",
+                    "labelPos": "right"
+                  }
+                }
+              ]
+            }
+          ],
+          "where": "Home page → **Sign In**"
+        },
+        {
+          "id": "forgot-password",
+          "title": "Forgot your password",
+          "summary": "If you cannot remember your password, VOLT can email you a link to set a new one.",
+          "where": "Sign-in page → **Forgot password**",
+          "figures": [
+            {
+              "id": "forgot-password",
+              "url": "/forgot-password",
+              "steps": [
+                {
+                  "text": "Type the **email address** of your account.",
+                  "target": {
+                    "sel": "input[type=email]",
+                    "label": "Email Address"
+                  }
+                },
+                {
+                  "text": "Click **Send Reset Link**. VOLT emails you a link to set a new password.",
+                  "target": {
+                    "sel": ".login-btn",
+                    "label": "Send link"
+                  }
+                },
+                {
+                  "text": "Remembered it? Click **Sign In** to go back.",
+                  "target": {
+                    "sel": ".register-link a",
+                    "text": "Sign In",
+                    "label": "Back to sign in",
+                    "labelPos": "below"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "reset-password",
+              "url": "/reset-password?token=sample",
+              "caption": "The page that opens from the link in the email.",
+              "steps": [
+                {
+                  "text": "Type a **new password**: at least 8 characters with an uppercase letter, a lowercase letter and a number.",
+                  "target": {
+                    "sel": "input[name=password]",
+                    "label": "New password"
+                  }
+                },
+                {
+                  "text": "Type it again to **confirm**.",
+                  "target": {
+                    "sel": "input[name=confirmPassword]",
+                    "label": "Confirm"
+                  }
+                },
+                {
+                  "text": "Click **Reset Password**, then sign in with the new password.",
+                  "target": {
+                    "sel": ".login-btn",
+                    "label": "Reset password",
+                    "labelPos": "below"
+                  }
+                }
+              ]
+            }
+          ],
+          "tips": [
+            "The reset link works for **1 hour** and only once. Request a new one if it has expired.",
+            "Not in your inbox? Check the **Spam** or **Promotions** folder."
+          ]
+        },
+        {
+          "id": "register",
+          "title": "Creating your account",
+          "summary": "Register once. Sign up with your email address (VOLT sends a 6-digit code to confirm it is yours), or with your Google account. Then fill in your details and choose your account type.",
+          "figures": [
+            {
+              "id": "register",
+              "url": "/register",
+              "steps": [
+                {
+                  "text": "Type your **Email Address**.",
+                  "target": {
+                    "sel": ".register-form input[type=email], input[type=email]",
+                    "label": "Email Address"
+                  }
+                },
+                {
+                  "text": "Click the button below it to receive a **6-digit verification code** by email.",
+                  "target": {
+                    "sel": ".register-btn",
+                    "label": "Send code"
+                  }
+                },
+                {
+                  "text": "Or sign up with **Google** instead.",
+                  "target": {
+                    "sel": "button",
+                    "text": "Google",
+                    "label": "Google sign-up",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "Type the **6-digit code** from your email on the next screen. Then the details form opens (next picture)."
+                }
+              ],
+              "caption": "Step 1: confirm your email, or use Google."
+            },
+            {
+              "id": "register-details",
+              "url": "/register",
+              "actions": [
+                {
+                  "eval": "history.replaceState({ usr: { googleSignup: { email: 'juan.delacruz@gmail.com', fullName: 'Juan Dela Cruz', signupToken: 'sample' } }, key: 'manual', idx: 0 }, '')"
+                },
+                {
+                  "reload": true
+                }
+              ],
+              "caption": "The account details form. It opens after the email code, or straight away after **Continue with Google** (shown here).",
+              "steps": [
+                {
+                  "text": "Type your **Full Name** as it appears on your ID.",
+                  "target": {
+                    "sel": "input[placeholder='Enter full name']",
+                    "label": "Full Name"
+                  }
+                },
+                {
+                  "text": "Type your **Phone Number** so buyers and sellers can reach you.",
+                  "target": {
+                    "sel": "input[placeholder='+63 912 345 6789']",
+                    "label": "Phone"
+                  }
+                },
+                {
+                  "text": "Create a **Password** and type it again to confirm.",
+                  "target": {
+                    "sel": "input[placeholder='Password']",
+                    "label": "Password"
+                  }
+                },
+                {
+                  "text": "Under **I am a**, choose **Buyer**.",
+                  "target": {
+                    "sel": ".register-role-grid",
+                    "label": "I am a",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "Tick the box to agree to the **privacy notice**.",
+                  "target": {
+                    "sel": ".privacy-consent",
+                    "label": "Privacy notice",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "Click the button to **create your account**. You are taken to your dashboard.",
+                  "target": {
+                    "sel": ".register-btn",
+                    "label": "Create account",
+                    "labelPos": "above"
+                  }
+                }
+              ],
+              "viewport": {
+                "height": 1420
+              }
+            }
+          ],
+          "where": "Home page → **Register** (or **Sign up** on the sign-in page)",
+          "tips": [
+            "With **Continue with Google** there is no code to type: Google has already confirmed your email.",
+            "No account is created until you finish the details form, so you can safely start again."
+          ]
+        },
+        {
+          "id": "dashboard",
+          "title": "Your dashboard",
+          "summary": "The dashboard shows the newest listings and a summary of your saved items, open deals and purchases.",
+          "figures": [
+            {
+              "id": "buyer-dashboard",
+              "as": "buyer",
+              "url": "/buyer-dashboard",
+              "steps": [
+                {
+                  "text": "The **menu** takes you to every part of the Buyer Portal. On a phone, tap ☰ at the top.",
+                  "target": {
+                    "sel": "aside nav",
+                    "label": "Main menu",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "The **bell** shows new notifications — replies, offers and deal updates.",
+                  "target": {
+                    "sel": ".bell-trigger",
+                    "label": "Notifications",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "The **summary cards** count your saved listings, open deals and completed purchases.",
+                  "target": {
+                    "sel": ".buyer-kpi-grid",
+                    "label": "Summary cards",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "**Help** opens this manual at any time.",
+                  "target": {
+                    "sel": "aside a[href='/buyer-help']",
+                    "label": "Help",
+                    "labelPos": "right"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "buyer-dashboard-newest",
+              "as": "buyer",
+              "url": "/buyer-dashboard",
+              "actions": [
+                {
+                  "scroll": {
+                    "sel": "h3",
+                    "text": "Newest Listings"
+                  },
+                  "offset": 120
+                }
+              ],
+              "steps": [
+                {
+                  "text": "**Newest Listings** shows what farmers just posted.",
+                  "target": {
+                    "sel": "h3",
+                    "text": "Newest Listings",
+                    "label": "Newest listings",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Click the **heart** to save a listing for later.",
+                  "target": {
+                    "sel": ".recommended-fav-btn",
+                    "label": "Save",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "Click **Inquire** to ask the farmer a question.",
+                  "target": {
+                    "sel": ".inquire",
+                    "label": "Inquire",
+                    "labelPos": "below"
+                  }
+                }
+              ]
+            }
+          ],
+          "where": "Menu → **Dashboard**"
+        },
+        {
+          "id": "marketplace",
+          "title": "Browsing the marketplace",
+          "summary": "The Marketplace lists every available listing. Search, filter and sort to find what you need.",
+          "figures": [
+            {
+              "id": "buyer-marketplace",
+              "as": "buyer",
+              "url": "/marketplace",
+              "actions": [
+                {
+                  "scroll": {
+                    "sel": ".market-toolbar"
+                  },
+                  "offset": 24
+                }
+              ],
+              "steps": [
+                {
+                  "text": "Click **Marketplace** in the menu.",
+                  "target": {
+                    "sel": "aside a[href='/marketplace']",
+                    "label": "Marketplace",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "**Search** by animal, product, breed or seller name.",
+                  "target": {
+                    "sel": ".market-search",
+                    "label": "Search"
+                  }
+                },
+                {
+                  "text": "Pick a **price range**, or open **Filters** for type, barangay and verified-only options.",
+                  "target": {
+                    "sel": ".market-toolbar button",
+                    "text": "Filters",
+                    "label": "Filters"
+                  }
+                },
+                {
+                  "text": "**Sort** by newest, price, or nearest location.",
+                  "target": {
+                    "sel": "select",
+                    "text": "Sort",
+                    "label": "Sort",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "**MAO verified** means the Municipal Agriculture Office checked the listing's documents.",
+                  "target": {
+                    "sel": ".market-card",
+                    "label": "Listing card",
+                    "labelPos": "below"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "buyer-market-card",
+              "as": "buyer",
+              "url": "/marketplace",
+              "actions": [
+                {
+                  "scroll": {
+                    "sel": ".market-card"
+                  },
+                  "offset": 30
+                }
+              ],
+              "steps": [
+                {
+                  "text": "The **heart** saves the listing to **Saved Listings**.",
+                  "target": {
+                    "sel": ".heart-btn",
+                    "label": "Save",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "**View Details** opens photos, documents and seller information.",
+                  "target": {
+                    "sel": ".view-details-btn",
+                    "label": "View Details",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "**Buy Now** starts a deal at the listed price.",
+                  "target": {
+                    "sel": ".buy-now-btn",
+                    "label": "Buy Now",
+                    "labelPos": "below"
+                  }
+                }
+              ]
+            }
+          ],
+          "where": "Menu → **Marketplace**"
+        },
+        {
+          "id": "listing-details",
+          "title": "Checking a listing and its seller",
+          "summary": "Before you buy, open the listing to see its photos, health documents and the seller's details.",
+          "figures": [
+            {
+              "id": "buyer-listing-details",
+              "as": "buyer",
+              "url": "/marketplace",
+              "actions": [
+                {
+                  "click": {
+                    "sel": ".view-details-btn"
+                  },
+                  "after": 1400
+                }
+              ],
+              "steps": [
+                {
+                  "text": "**Photos** of the animal or product.",
+                  "target": {
+                    "sel": ".details-modal-media",
+                    "label": "Photos",
+                    "labelPos": "inside"
+                  }
+                },
+                {
+                  "text": "**Price, status, quantity and details** posted by the farmer.",
+                  "target": {
+                    "sel": ".details-modal-title",
+                    "label": "Listing details",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "The **seller**: click the name to see their profile, other listings and farm area.",
+                  "target": {
+                    "sel": ".details-modal-seller",
+                    "label": "Seller",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "**Inquire** to ask a question, or **Buy Now** to start a deal.",
+                  "target": {
+                    "sel": ".details-modal-seller-actions",
+                    "label": "Inquire / Buy Now",
+                    "labelPos": "above"
+                  }
+                }
+              ]
+            }
+          ],
+          "where": "Menu → **Marketplace** → **View Details** on a listing"
+        },
+        {
+          "id": "inquire",
+          "title": "Asking the seller a question",
+          "summary": "Not ready to buy? Send an inquiry. It opens a chat with the farmer without committing you to anything.",
+          "figures": [
+            {
+              "id": "buyer-inquiry",
+              "as": "buyer",
+              "url": "/buyer-dashboard",
+              "actions": [
+                {
+                  "click": {
+                    "sel": ".inquire"
+                  },
+                  "after": 1200
+                }
+              ],
+              "steps": [
+                {
+                  "text": "Click **Inquire** on a listing. The listing you are asking about is shown at the top.",
+                  "target": {
+                    "sel": ".inquiry-listing-preview",
+                    "label": "Listing",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "Type your **question** (for example, the animal's weight or pickup place).",
+                  "target": {
+                    "sel": ".inquiry-modal textarea",
+                    "label": "Your question"
+                  }
+                },
+                {
+                  "text": "Click **Send**. The conversation appears in **Messages**.",
+                  "target": {
+                    "sel": ".inquiry-send-btn",
+                    "label": "Send",
+                    "labelPos": "above"
+                  }
+                }
+              ]
+            }
+          ],
+          "where": "**View Details** on a listing → **Inquire**"
+        },
+        {
+          "id": "buy-now",
+          "title": "Buying with Buy Now",
+          "summary": "Buy Now starts a deal for the quantity you want. You and the farmer then confirm price, pickup or delivery, and payment in Messages.",
+          "figures": [
+            {
+              "id": "buyer-buy-now",
+              "as": "buyer",
+              "url": "/marketplace",
+              "actions": [
+                {
+                  "click": {
+                    "sel": ".buy-now-btn"
+                  },
+                  "after": 1200
+                }
+              ],
+              "steps": [
+                {
+                  "text": "Check the **listing and price** at the top.",
+                  "target": {
+                    "sel": ".buynow-listing-preview",
+                    "label": "Listing",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "Set the **quantity** you want. You cannot order more than what is available.",
+                  "target": {
+                    "sel": ".buynow-qty-field",
+                    "label": "Quantity"
+                  }
+                },
+                {
+                  "text": "Check the **total**. For live-weight animals this is an estimate until they are weighed at pickup or delivery.",
+                  "target": {
+                    "sel": ".buynow-total-row",
+                    "label": "Total"
+                  }
+                },
+                {
+                  "text": "Click the order button to send the request to the farmer.",
+                  "target": {
+                    "sel": ".buynow-order-btn",
+                    "label": "Send order",
+                    "labelPos": "above"
+                  }
+                }
+              ]
+            }
+          ],
+          "where": "**View Details** on a listing → **Buy Now**"
+        },
+        {
+          "id": "messages",
+          "title": "Messages and making an offer",
+          "summary": "Every deal has a chat. The bar above the chat holds the deal terms — make an offer, accept or counter the farmer's offer there.",
+          "figures": [
+            {
+              "id": "buyer-messages",
+              "as": "buyerOffer",
+              "url": "/buyer-messages",
+              "steps": [
+                {
+                  "text": "Your **conversations** with farmers.",
+                  "target": {
+                    "sel": ".chat-list",
+                    "label": "Conversations",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "The **deal bar** shows the step and listed price.",
+                  "target": {
+                    "sel": ".deal-terms-bar",
+                    "label": "Deal bar",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "Click **Make an offer** to propose price, pickup or delivery, and payment. If the farmer made an offer, you will see **Accept** and **Counter** instead.",
+                  "target": {
+                    "sel": ".deal-terms-btn",
+                    "label": "Make an offer",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "Type a message and press **Enter** or the send button. Use the **camera** to send a photo.",
+                  "target": {
+                    "sel": "textarea",
+                    "label": "Message",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "In a chat that started as an inquiry, click **Proceed to Negotiation** to turn it into a deal."
+                }
+              ]
+            },
+            {
+              "id": "buyer-offer",
+              "as": "buyerOffer",
+              "url": "/buyer-messages",
+              "actions": [
+                {
+                  "click": {
+                    "sel": ".deal-terms-btn",
+                    "text": "offer"
+                  }
+                }
+              ],
+              "steps": [
+                {
+                  "text": "Enter the **price** you are offering. The total is calculated for you.",
+                  "target": {
+                    "sel": ".deal-modal label",
+                    "nth": 0,
+                    "label": "Price"
+                  }
+                },
+                {
+                  "text": "Choose **Pickup** (the buyer collects at the farm) or **Delivery** (the farmer brings it to the buyer). A method the listing doesn't offer is greyed out.",
+                  "target": {
+                    "sel": ".deal-method",
+                    "label": "Pickup or delivery",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Pick the **date** and **place**: the pickup place for a pickup, or the buyer's **delivery address** for a delivery. A delivery also needs a **delivery fee** (0 for free delivery), which is added to the total.",
+                  "target": {
+                    "sel": ".deal-modal label",
+                    "nth": 3,
+                    "label": "Date & place",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Choose how you will **pay** (cash on pickup or delivery, bank/GCash, down payment).",
+                  "target": {
+                    "sel": ".deal-modal label",
+                    "nth": 5,
+                    "label": "Payment",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Send the offer. When the farmer accepts, the deal moves to **Confirmation**.",
+                  "target": {
+                    "sel": ".deal-modal button[type=submit]",
+                    "label": "Send offer",
+                    "labelPos": "above"
+                  }
+                }
+              ]
+            }
+          ],
+          "where": "Menu → **Messages**"
+        },
+        {
+          "id": "transactions",
+          "title": "Confirming and tracking purchases",
+          "summary": "Transactions lists all your deals. After you receive the animals or products, confirm the deal here to complete it.",
+          "figures": [
+            {
+              "id": "buyer-transactions",
+              "as": "buyerConfirm",
+              "url": "/buyer-transactions",
+              "actions": [
+                {
+                  "scroll": {
+                    "sel": "h3",
+                    "text": "Purchase Transaction Records"
+                  },
+                  "offset": 140
+                }
+              ],
+              "steps": [
+                {
+                  "text": "**Search** and filter your purchases.",
+                  "target": {
+                    "sel": "input[placeholder^='Search transaction']",
+                    "label": "Search & filter"
+                  }
+                },
+                {
+                  "text": "**Export** opens your records as a print-ready report you can print or save as PDF.",
+                  "target": {
+                    "sel": ".export-btn",
+                    "label": "Export",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "After pickup or delivery, click **Confirm & Complete** to finalize the purchase.",
+                  "target": {
+                    "sel": "button",
+                    "text": "Confirm & Complete",
+                    "label": "Confirm & Complete",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "**View Details** shows the full deal; the **download** icon saves a receipt.",
+                  "target": {
+                    "sel": ".view-btn-premium",
+                    "label": "View Details",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "Changed your mind? **Cancel Offer** works within the first hour. After that, click **Request Cancellation** — the farmer approves it, or it is approved automatically if they don't respond."
+                }
+              ]
+            }
+          ],
+          "where": "Menu → **Transactions**"
+        },
+        {
+          "id": "map",
+          "title": "Finding sellers on the map",
+          "summary": "Map Explorer shows the approximate farm area of each seller, so you can find listings near you.",
+          "figures": [
+            {
+              "id": "buyer-map",
+              "as": "buyer",
+              "url": "/buyer-map",
+              "settle": 2500,
+              "steps": [
+                {
+                  "text": "Click **Map Explorer** in the menu.",
+                  "target": {
+                    "sel": "aside a[href='/buyer-map']",
+                    "label": "Map Explorer",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Click **Set my location** to show listings nearest to you.",
+                  "target": {
+                    "sel": "button",
+                    "text": "Set my location",
+                    "label": "My location"
+                  }
+                },
+                {
+                  "text": "Click a **pin** on the map to see that seller's listings.",
+                  "target": {
+                    "sel": ".leaflet-marker-icon",
+                    "label": "Seller pin",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "**Seller Listings** opens the list of listings on the map.",
+                  "target": {
+                    "sel": ".listings-toggle",
+                    "label": "Seller listings",
+                    "labelPos": "below"
+                  }
+                }
+              ],
+              "viewport": {
+                "height": 1000
+              }
+            }
+          ],
+          "where": "Menu → **Map Explorer**"
+        },
+        {
+          "id": "saved",
+          "title": "Saved listings",
+          "summary": "Listings you hearted are kept here so you can compare them and come back later.",
+          "figures": [
+            {
+              "id": "buyer-saved",
+              "as": "buyer",
+              "url": "/buyer-favorites",
+              "actions": [
+                {
+                  "scroll": {
+                    "sel": "input[placeholder='Search saved livestock...']"
+                  },
+                  "offset": 120
+                }
+              ],
+              "steps": [
+                {
+                  "text": "**Search**, filter and sort your saved items.",
+                  "target": {
+                    "sel": "input[placeholder='Search saved livestock...']",
+                    "label": "Search & sort"
+                  }
+                },
+                {
+                  "text": "Click the **seller's name** to view their profile.",
+                  "target": {
+                    "sel": ".saved-seller-link",
+                    "label": "Seller profile",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "**View Details** opens the listing; the **chat** icon messages the seller.",
+                  "target": {
+                    "sel": ".view-btn",
+                    "label": "View Details",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "Click the filled **heart** to remove it from your saved list.",
+                  "target": {
+                    "sel": ".remove-heart",
+                    "label": "Remove",
+                    "labelPos": "left"
+                  }
+                }
+              ]
+            }
+          ],
+          "where": "Menu → **Saved Listings**"
+        },
+        {
+          "id": "seller-profile",
+          "title": "Seller profiles",
+          "summary": "A seller's profile shows whether MAO verified them, their other listings and their approximate farm area.",
+          "figures": [
+            {
+              "id": "buyer-seller-profile",
+              "as": "buyer",
+              "url": "/seller/{id:farmer}",
+              "settle": 2200,
+              "steps": [
+                {
+                  "text": "The seller's **name, barangay and verification badge**.",
+                  "target": {
+                    "sel": "h1",
+                    "label": "Seller",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "Scroll down to see **all of their available listings** and their **farm area** on the map."
+                }
+              ]
+            }
+          ],
+          "where": "The seller's name on any listing"
+        },
+        {
+          "id": "notifications",
+          "title": "Notifications",
+          "summary": "Replies from farmers and every deal update are listed in Notifications.",
+          "figures": [
+            {
+              "id": "buyer-notifications",
+              "viewport": {
+                "height": 960
+              },
+              "as": "buyer",
+              "url": "/buyer-notifications",
+              "steps": [
+                {
+                  "text": "**Categories** count each kind of notification.",
+                  "target": {
+                    "sel": ".notification-categories-panel",
+                    "label": "Categories",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "**Search** and filter by type or read status.",
+                  "target": {
+                    "sel": ".notification-toolbar",
+                    "label": "Search & filters"
+                  }
+                },
+                {
+                  "text": "**Mark all as read** clears the unread count.",
+                  "target": {
+                    "sel": ".mark-all-btn",
+                    "label": "Mark all as read",
+                    "labelPos": "left"
+                  }
+                }
+              ]
+            }
+          ],
+          "tips": [
+            "Click a notification to jump to the chat or transaction it is about."
+          ],
+          "where": "Menu → **Notifications**"
+        },
+        {
+          "id": "profile",
+          "title": "Your profile",
+          "summary": "Keep your name, phone number and address correct so sellers can arrange pickup with you.",
+          "figures": [
+            {
+              "id": "buyer-profile",
+              "as": "buyer",
+              "url": "/buyer-profile",
+              "steps": [
+                {
+                  "text": "Click **Edit Profile** to change your details.",
+                  "target": {
+                    "sel": ".edit-btn",
+                    "label": "Edit Profile",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "Update your **name, phone and address**, and tell sellers what you are looking for in **About**.",
+                  "target": {
+                    "sel": "h3",
+                    "text": "Personal Information",
+                    "label": "Your details",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Click **Save** when done."
+                }
+              ]
+            }
+          ],
+          "where": "Menu → **Profile**"
+        },
+        {
+          "id": "settings",
+          "title": "Account settings and password",
+          "summary": "Change your password or sign out.",
+          "figures": [
+            {
+              "id": "buyer-settings",
+              "viewport": {
+                "height": 960
+              },
+              "as": "buyer",
+              "url": "/buyer-settings",
+              "steps": [
+                {
+                  "text": "Type your **current password**, then the **new password** twice.",
+                  "target": {
+                    "sel": "input[placeholder='Enter current password']",
+                    "label": "Current password"
+                  }
+                },
+                {
+                  "text": "Click **Update Password**.",
+                  "target": {
+                    "sel": ".settings-save-btn",
+                    "label": "Update Password",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "**Log Out** signs you out of this device.",
+                  "target": {
+                    "sel": ".settings-logout-btn",
+                    "label": "Log Out",
+                    "labelPos": "left"
+                  }
+                }
+              ]
+            }
+          ],
+          "where": "Menu → **Settings**"
+        },
+        {
+          "id": "help",
+          "title": "Using this help manual",
+          "summary": "This manual is always available from Help in the menu, and you can download it as a printable PDF.",
+          "figures": [
+            {
+              "id": "buyer-help",
+              "as": "buyer",
+              "url": "/buyer-help",
+              "steps": [
+                {
+                  "text": "Click **Help** in the menu.",
+                  "target": {
+                    "sel": "aside a[href='/buyer-help']",
+                    "label": "Help",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "**Download PDF** saves a printable copy of the manual for your account.",
+                  "target": {
+                    "sel": ".help-download-btn",
+                    "label": "Download PDF",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "**Print manual** opens the same PDF in a new tab, ready to print.",
+                  "target": {
+                    "sel": ".help-print-btn",
+                    "label": "Print manual",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "**Search** the manual. The Contents list shows only the topics that match.",
+                  "target": {
+                    "sel": ".help-search",
+                    "label": "Search",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "Click any topic in **Contents** to jump to it.",
+                  "target": {
+                    "sel": ".help-contents-cols button",
+                    "label": "Jump to a topic",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Click any picture to see it larger. The green **Contents** button at the bottom right brings you back to the list."
+                }
+              ]
+            }
+          ],
+          "tips": [
+            "Still stuck? Visit or call the Municipal Agriculture Office in Veruela."
+          ],
+          "where": "Menu → **Help**"
+        },
+        {
+          "id": "phone",
+          "title": "Using VOLT on a phone or tablet",
+          "summary": "VOLT works in the browser of any phone or tablet. No app needs to be installed. On a small screen the menu is folded away behind the menu button.",
+          "where": "The **menu** button at the top left of every page",
+          "figures": [
+            {
+              "id": "buyer-phone",
+              "as": "buyer",
+              "url": "/buyer-dashboard",
+              "viewport": {
+                "width": 390,
+                "height": 844,
+                "isMobile": true,
+                "hasTouch": true,
+                "deviceScaleFactor": 2
+              },
+              "phone": true,
+              "caption": "VOLT on a phone. The menu is folded away to make room for the page.",
+              "steps": [
+                {
+                  "text": "Tap the **menu** button to open the menu.",
+                  "target": {
+                    "sel": ".buyer-mobile-menu-btn",
+                    "label": "Menu",
+                    "labelPos": "below"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "buyer-phone-menu",
+              "as": "buyer",
+              "url": "/buyer-dashboard",
+              "viewport": {
+                "width": 390,
+                "height": 844,
+                "isMobile": true,
+                "hasTouch": true,
+                "deviceScaleFactor": 2
+              },
+              "phone": true,
+              "actions": [
+                {
+                  "click": {
+                    "sel": ".buyer-mobile-menu-btn"
+                  }
+                },
+                {
+                  "scroll": {
+                    "sel": "aside a[href='/buyer-help']"
+                  },
+                  "offset": 420
+                }
+              ],
+              "caption": "The menu opened on a phone.",
+              "steps": [
+                {
+                  "text": "Tap a page to open it. The menu closes by itself.",
+                  "target": {
+                    "sel": "aside a[href='/buyer-dashboard']",
+                    "label": "Pages",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "**Help** opens this manual on your phone.",
+                  "target": {
+                    "sel": "aside a[href='/buyer-help']",
+                    "label": "Help",
+                    "labelPos": "below"
+                  }
+                }
+              ]
+            }
+          ],
+          "tips": [
+            "Want VOLT on your home screen? In Chrome, open the browser menu (⋮) and choose **Add to Home screen**. On iPhone Safari, tap **Share → Add to Home Screen**.",
+            "Turn the phone sideways to see wide tables more easily."
+          ]
+        },
+        {
+          "id": "security",
+          "title": "Privacy and security",
+          "summary": "VOLT protects your account and your personal details. Here is what it does, and what you should do.",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "**Sellers are verified by MAO.** Look for the **Verified Farmer** and **MAO verified** badges before you buy.",
+                "**Farm locations are approximate.** The map shows the area of each farm, not the exact spot, to protect the farmer.",
+                "**Passwords are stored encrypted.** Nobody, not even MAO, can read your password.",
+                "**Sign-in is protected.** Repeated wrong passwords pause sign-in for 15 minutes."
+              ]
+            }
+          ],
+          "tips": [
+            "Never share your password.",
+            "Meet at the agreed pickup place (or be at the delivery address on the delivery date), and pay only as agreed in the deal.",
+            "Always **Logout** on a shared or borrowed phone or computer."
+          ]
+        },
+        {
+          "id": "faq",
+          "title": "Troubleshooting and FAQ",
+          "summary": "Answers to the problems and questions users run into most.",
+          "blocks": [
+            {
+              "type": "faq",
+              "items": [
+                {
+                  "q": "How do I cancel a deal?",
+                  "a": "In **Transactions**, you can cancel straight away while the deal is an **Inquiry**, or within **1 hour** of starting the deal while it is in negotiation. After that, send a **cancellation request**: the farmer has **48 hours** to answer, otherwise it is approved automatically."
+                },
+                {
+                  "q": "Buy Now says “Only … available for this listing”.",
+                  "a": "Other buyers have reserved part of the stock. Lower the quantity, or message the farmer to ask when more will be available."
+                },
+                {
+                  "q": "Why don't I see the farmer's exact location?",
+                  "a": "To protect farmers, VOLT shows only the approximate farm area. The exact pickup place is agreed in **Messages**."
+                },
+                {
+                  "q": "The final price is different from the listing.",
+                  "a": "For animals sold **per kg**, the farmer records the actual weight at pickup or delivery and the amount is computed from it. You see the change in the deal bar before you confirm."
+                },
+                {
+                  "q": "It says “Too many login attempts”.",
+                  "a": "For your safety VOLT pauses sign-in after several wrong passwords. Wait **15 minutes** and try again, or use **Forgot password**."
+                },
+                {
+                  "q": "The 6-digit code did not arrive.",
+                  "a": "Check your **Spam** folder, wait a minute and use **Resend code**. A code works for **10 minutes** only."
+                },
+                {
+                  "q": "My password is not accepted.",
+                  "a": "A password needs at least **8 characters** with an **uppercase** letter, a **lowercase** letter and a **number**, for example *Veruela2026*."
+                },
+                {
+                  "q": "I was signed out by myself.",
+                  "a": "For security, VOLT asks you to sign in again after **7 days**."
+                },
+                {
+                  "q": "A page looks wrong or doesn't load.",
+                  "a": "Check your internet connection, then reload the page (pull down on a phone, or press **Ctrl + F5** on a computer). If it keeps happening, tell MAO which page it was and at what time."
+                },
+                {
+                  "q": "Can the farmer deliver instead of the buyer picking up?",
+                  "a": "Yes, if the listing says **Delivery only** or **Pickup or delivery**. In the offer, choose **Delivery**, enter the delivery address and agree on a **delivery fee** (0 for free delivery). The fee is shown separately and added to the deal total."
+                },
+                {
+                  "q": "Does VOLT handle the payment?",
+                  "a": "No. VOLT records the agreed price and payment method (**Cash on pickup** or **on delivery**, **Down payment, balance on pickup/delivery**, or **Bank / GCash transfer**), plus any agreed delivery fee. The buyer pays the farmer directly as agreed in the deal."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "account": {
+        "who": "Anyone who wants to buy livestock or farm products from the farmers of Veruela.",
+        "can": [
+          "Create an account with email or Google",
+          "Browse, search and filter the marketplace, and find sellers on the map",
+          "Check a listing's photos, health documents and seller verification",
+          "Send inquiries, make offers or use Buy Now",
+          "Agree on price, pickup or delivery, and payment in Messages",
+          "Confirm purchases, and save listings for later",
+          "Read notifications, update the profile, change the password, and read this manual"
+        ],
+        "where": [
+          "**Dashboard**, **Marketplace**, **Saved Listings**, **Map Explorer**",
+          "**Messages**, **Transactions**, **Notifications**",
+          "**Profile**, **Settings**, **Help**"
+        ]
+      }
+    },
+    "admin": {
+      "title": "Administrator Guide",
+      "intro": "How the Municipal Agriculture Office verifies farmers, reviews listings and documents, monitors transactions and seller locations, and manages users and staff on VOLT.",
+      "editions": [
+        {
+          "key": "admin",
+          "title": "Administrator Guide",
+          "pdf": "VOLT-User-Manual-Administrator.pdf"
+        },
+        {
+          "key": "mao_staff",
+          "title": "MAO Staff Guide",
+          "pdf": "VOLT-User-Manual-MAO-Staff.pdf",
+          "intro": "How MAO staff verify farmers, review listings and documents, and monitor transactions and seller locations on VOLT.",
+          "hide": [
+            "users",
+            "staff",
+            "system-settings",
+            "my-account"
+          ],
+          "account": {
+            "who": "The personnel of the Municipal Agriculture Office of Veruela.",
+            "can": [
+              "See what needs attention today on the Command Center",
+              "Verify farmers and check listing health documents",
+              "Approve or reject listings",
+              "Monitor transactions and seller locations",
+              "View and export reports"
+            ],
+            "where": [
+              "Overview: **Dashboard**",
+              "Management: **Listings**, **Verification**, **Transactions**",
+              "Insights: **Map Monitoring**, **Reports**",
+              "System: **Notifications**, **Settings**, **Help**"
+            ]
+          }
+        }
+      ],
+      "sections": [
+        {
+          "id": "getting-started",
+          "title": "Getting started",
+          "summary": "This manual shows the administrator and MAO staff, step by step and with pictures, how to use every feature of their VOLT account: verifying farmers, reviewing listings and documents, monitoring transactions and seller locations, printing reports and managing accounts.",
+          "blocks": [
+            {
+              "type": "h",
+              "text": "About VOLT"
+            },
+            {
+              "type": "p",
+              "text": "**VOLT (Veruela Online Livestock Trade)** is a web-based marketplace where verified farmers of Veruela, Agusan del Sur sell livestock and farm products to buyers, while the **Municipal Agriculture Office (MAO)** verifies farmers, reviews listings and health documents, and monitors trade in the municipality."
+            },
+            {
+              "type": "h",
+              "text": "How to read the pictures and the steps"
+            },
+            {
+              "type": "legend"
+            },
+            {
+              "type": "list",
+              "items": [
+                "Each topic starts with a short explanation of what it is for and **where to find it in the menu**.",
+                "A picture shows the real page. A highlighted box with a numbered badge and a short label points to each part you will use, in the order you will use it.",
+                "Below the picture, the steps have the same numbers. Step 1 is the part marked 1 on the picture, and so on.",
+                "A green **Good to know** box gives a tip or a warning. Read it before you press the buttons.",
+                "The pictures in this manual use demonstration data. The names, prices and numbers shown are not real."
+              ]
+            },
+            {
+              "type": "h",
+              "text": "What you need"
+            },
+            {
+              "type": "list",
+              "items": [
+                "A phone, tablet or computer with an up-to-date browser, such as Chrome, Edge, Safari or Firefox.",
+                "An internet connection.",
+                "An email address you can open (for the sign-up code and password reset), or a Google account.",
+                "For farmers: a photo of a valid government ID and a barangay certificate, and, for live animals, a **Veterinary Health Certificate** (plus a **Certificate of Ownership / Transfer of Large Cattle** for cattle and carabao)."
+              ]
+            },
+            {
+              "type": "h",
+              "text": "Getting help"
+            },
+            {
+              "type": "p",
+              "text": "Inside VOLT, open **Help** in the menu for this manual, or press **Download PDF** for a printable copy. MAO staff who forget their password ask the **administrator** to reset it from **Staff**."
+            }
+          ]
+        },
+        {
+          "id": "roles",
+          "title": "Roles and what each can do",
+          "summary": "VOLT has a different account for each kind of user. Each account sees only the menu and pages it is allowed to use.",
+          "blocks": [
+            {
+              "type": "table",
+              "head": [
+                "Account",
+                "Who uses it",
+                "What the account does"
+              ],
+              "rows": [
+                [
+                  "Farmer",
+                  "Livestock raisers and farm producers in Veruela",
+                  "Gets verified by MAO, posts livestock and farm products, talks with buyers, agrees on deals and records sales."
+                ],
+                [
+                  "Buyer",
+                  "Anyone buying livestock or farm products",
+                  "Browses the marketplace and map, contacts sellers, makes offers or uses Buy Now, and confirms purchases."
+                ],
+                [
+                  "MAO Staff",
+                  "Personnel of the Municipal Agriculture Office",
+                  "Verifies farmers, reviews listings and health documents, monitors transactions and seller locations, and prints reports."
+                ],
+                [
+                  "Administrator",
+                  "The head of the MAO system",
+                  "Everything MAO Staff can do, plus managing users and staff accounts, system settings and the administrator account."
+                ],
+                [
+                  "Visitor",
+                  "Anyone without an account",
+                  "Sees the home page and the privacy notice, and can create a Farmer or Buyer account."
+                ]
+              ]
+            },
+            {
+              "type": "account"
+            }
+          ]
+        },
+        {
+          "id": "workflow",
+          "title": "The trading workflow at a glance",
+          "summary": "Every sale on VOLT follows the same steps, from a verified farmer's listing to a completed and recorded deal. As **MAO**, you do steps 1 (verifying the farmer), 3 and 8.",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "who": "Farmer",
+                  "title": "Register and get verified",
+                  "text": "The farmer creates an account and submits a government ID and barangay certificate. MAO checks them and marks the farmer **Verified**."
+                },
+                {
+                  "who": "Farmer",
+                  "title": "Post a listing",
+                  "text": "The farmer posts livestock or a farm product with photos, price and stock. Live animals carry a **Veterinary Health Certificate**, and cattle and carabao also carry a **Certificate of Ownership / Transfer of Large Cattle**."
+                },
+                {
+                  "who": "MAO",
+                  "title": "Review the listing",
+                  "text": "MAO checks the listing and its documents, then approves it (it goes live with an **MAO verified** badge) or rejects it with a reason."
+                },
+                {
+                  "who": "Buyer",
+                  "title": "Find and inquire",
+                  "text": "The buyer finds the listing in the Marketplace or Map Explorer and sends an **inquiry**, makes an **offer**, or uses **Buy Now**. The deal is at **Inquiry**."
+                },
+                {
+                  "who": "Buyer + Farmer",
+                  "title": "Agree on terms",
+                  "text": "In Messages they agree on price, **pickup or delivery** (with the date, place and any delivery fee), and payment. Offers and counter-offers move the deal to **Negotiation**."
+                },
+                {
+                  "who": "Buyer + Farmer",
+                  "title": "Confirm",
+                  "text": "Once one side accepts the other's offer, the deal moves to **Confirmation** and the stock is reserved for the buyer."
+                },
+                {
+                  "who": "Buyer",
+                  "title": "Pick up and complete",
+                  "text": "At pickup or delivery (the farmer records the actual weight for per-kg sales), the buyer confirms receipt. The deal is **Completed** and the stock goes down."
+                },
+                {
+                  "who": "MAO",
+                  "title": "Monitor and report",
+                  "text": "Every deal is recorded. MAO monitors transactions and seller locations and prints trade and verification reports."
+                }
+              ]
+            }
+          ],
+          "tips": [
+            "A deal's current step (**Inquiry → Negotiation → Confirmation → Completed**) is always shown in Messages and in Transactions."
+          ]
+        },
+        {
+          "id": "sign-in",
+          "title": "Signing in",
+          "summary": "Sign in with the email and password given to you. MAO staff accounts are created by the administrator.",
+          "figures": [
+            {
+              "id": "admin-login",
+              "url": "/login",
+              "steps": [
+                {
+                  "text": "Type your **Email Address**.",
+                  "target": {
+                    "sel": "input[type=email]",
+                    "label": "Email Address"
+                  }
+                },
+                {
+                  "text": "Type your **Password**. Click the eye icon to show what you typed.",
+                  "target": {
+                    "sel": "input[type=password]",
+                    "label": "Password"
+                  }
+                },
+                {
+                  "text": "Click **Sign In**. You are taken to the **Admin Command Center**.",
+                  "target": {
+                    "sel": ".login-btn",
+                    "label": "Sign In"
+                  }
+                },
+                {
+                  "text": "Forgot your password? Click **Forgot password**. MAO staff can also ask the administrator to reset it.",
+                  "target": {
+                    "sel": "a[href='/forgot-password']",
+                    "label": "Forgot password",
+                    "labelPos": "right"
+                  }
+                }
+              ]
+            }
+          ],
+          "tips": [
+            "Staff sign-ins and sign-outs are recorded and visible to the administrator under **Staff → Login History**.",
+            "Always **Logout** when you leave an office computer."
+          ],
+          "where": "Home page → **Sign In**"
+        },
+        {
+          "id": "forgot-password",
+          "title": "Forgot your password",
+          "summary": "If you cannot remember your password, VOLT can email you a link to set a new one.",
+          "where": "Sign-in page → **Forgot password**",
+          "figures": [
+            {
+              "id": "forgot-password",
+              "url": "/forgot-password",
+              "steps": [
+                {
+                  "text": "Type the **email address** of your account.",
+                  "target": {
+                    "sel": "input[type=email]",
+                    "label": "Email Address"
+                  }
+                },
+                {
+                  "text": "Click **Send Reset Link**. VOLT emails you a link to set a new password.",
+                  "target": {
+                    "sel": ".login-btn",
+                    "label": "Send link"
+                  }
+                },
+                {
+                  "text": "Remembered it? Click **Sign In** to go back.",
+                  "target": {
+                    "sel": ".register-link a",
+                    "text": "Sign In",
+                    "label": "Back to sign in",
+                    "labelPos": "below"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "reset-password",
+              "url": "/reset-password?token=sample",
+              "caption": "The page that opens from the link in the email.",
+              "steps": [
+                {
+                  "text": "Type a **new password**: at least 8 characters with an uppercase letter, a lowercase letter and a number.",
+                  "target": {
+                    "sel": "input[name=password]",
+                    "label": "New password"
+                  }
+                },
+                {
+                  "text": "Type it again to **confirm**.",
+                  "target": {
+                    "sel": "input[name=confirmPassword]",
+                    "label": "Confirm"
+                  }
+                },
+                {
+                  "text": "Click **Reset Password**, then sign in with the new password.",
+                  "target": {
+                    "sel": ".login-btn",
+                    "label": "Reset password",
+                    "labelPos": "below"
+                  }
+                }
+              ]
+            }
+          ],
+          "tips": [
+            "The reset link works for **1 hour** and only once. Request a new one if it has expired.",
+            "Not in your inbox? Check the **Spam** or **Promotions** folder.",
+            "**MAO staff** cannot reset their own password by email. Ask the administrator to reset it from **Staff**."
+          ]
+        },
+        {
+          "id": "dashboard",
+          "title": "The Admin Command Center",
+          "summary": "The dashboard shows what needs attention today, marketplace totals, trends, and the listing review queue.",
+          "figures": [
+            {
+              "id": "admin-dashboard",
+              "as": "admin",
+              "url": "/admin-dashboard",
+              "settle": 2500,
+              "steps": [
+                {
+                  "text": "The **menu** is grouped into Overview, Management, Insights and System. MAO staff do not see Users, Staff, Settings and My Account.",
+                  "target": {
+                    "sel": "aside nav",
+                    "label": "Main menu",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "**Needs attention** lists overdue reviews. Click **Review now** to open them.",
+                  "target": {
+                    "sel": "button",
+                    "text": "Review now",
+                    "label": "Review now",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "**Refresh** reloads the figures; the **bell** shows new alerts.",
+                  "target": {
+                    "sel": ".refresh-btn",
+                    "label": "Refresh",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "Shortcuts to **review listings**, manage listings and view reports.",
+                  "target": {
+                    "sel": ".hero-actions",
+                    "label": "Shortcuts",
+                    "labelPos": "below"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "admin-dashboard-queue",
+              "as": "admin",
+              "url": "/admin-dashboard",
+              "settle": 2500,
+              "actions": [
+                {
+                  "scroll": {
+                    "sel": "h3",
+                    "text": "Listing Review Queue"
+                  },
+                  "offset": 120
+                }
+              ],
+              "steps": [
+                {
+                  "text": "The **Listing Review Queue** shows the newest listings waiting for MAO review. Click **View All** to open Listings.",
+                  "target": {
+                    "sel": "h3",
+                    "text": "Listing Review Queue",
+                    "label": "Review queue",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Click a **farmer's name** to see their profile and documents.",
+                  "target": {
+                    "sel": ".farmer-cell-link",
+                    "label": "Farmer",
+                    "labelPos": "right"
+                  }
+                }
+              ]
+            }
+          ],
+          "where": "Menu → Overview → **Dashboard**"
+        },
+        {
+          "id": "farmer-verification",
+          "title": "Verifying farmer accounts",
+          "summary": "New farmers submit a valid government ID and barangay certificate. Only verified farmers can post listings.",
+          "figures": [
+            {
+              "id": "admin-farmer-queue",
+              "as": "admin",
+              "url": "/admin-verification",
+              "actions": [
+                {
+                  "scroll": {
+                    "sel": ".farmer-queue"
+                  },
+                  "offset": 30
+                }
+              ],
+              "steps": [
+                {
+                  "text": "Click **Verification** in the menu. **Farmer Account Verification** lists farmers waiting for review.",
+                  "target": {
+                    "sel": "aside a[href='/admin-verification']",
+                    "label": "Verification",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Open each **document** (ID and barangay certificate) to check it.",
+                  "target": {
+                    "sel": ".farmer-queue-docs",
+                    "label": "Documents",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "Click **Approve** if the documents are valid. The farmer is notified and can now post.",
+                  "target": {
+                    "sel": ".farmer-queue-actions .approve",
+                    "label": "Approve",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "Click **Reject** if something is wrong, then pick or type a **reason** — the farmer sees it and can resubmit.",
+                  "target": {
+                    "sel": ".farmer-queue-actions .reject",
+                    "label": "Reject",
+                    "labelPos": "below"
+                  }
+                }
+              ]
+            }
+          ],
+          "where": "Menu → Management → **Verification** (or **Users**)"
+        },
+        {
+          "id": "document-verification",
+          "title": "Checking listing documents",
+          "summary": "Every live-animal listing carries a Veterinary Health Certificate; cattle and carabao also carry a Certificate of Ownership / Transfer of Large Cattle. Review them in the Verification Queue, where each document shows as attached or missing.",
+          "figures": [
+            {
+              "id": "admin-doc-queue",
+              "as": "admin",
+              "url": "/admin-verification",
+              "actions": [
+                {
+                  "scroll": {
+                    "sel": "h3",
+                    "text": "Verification Queue"
+                  },
+                  "offset": 140
+                }
+              ],
+              "steps": [
+                {
+                  "text": "**Search** by farmer, livestock or file name, or filter by document type and status.",
+                  "target": {
+                    "sel": "input[placeholder^='Search farmer, livestock']",
+                    "label": "Search & filter"
+                  }
+                },
+                {
+                  "text": "Each row lists the documents by type: click one to open it. A missing one is shown in red. **View** opens all of them.",
+                  "target": {
+                    "sel": "button[title='View Document']",
+                    "label": "View",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "**Approve** the document if it is clear and valid.",
+                  "target": {
+                    "sel": "button[title='Approve Document']",
+                    "label": "Approve",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "**Reject** it with a reason if it is blurry, expired or wrong.",
+                  "target": {
+                    "sel": "button[title='Reject Document']",
+                    "label": "Reject",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "**Export Records** opens the verification log as a print-ready report, listing which documents each listing has and which are missing."
+                }
+              ],
+              "viewport": {
+                "width": 1600
+              }
+            }
+          ],
+          "where": "Menu → Management → **Verification** → Verification Queue"
+        },
+        {
+          "id": "listings",
+          "title": "Approving listings",
+          "summary": "Listings that need MAO review appear as Pending. Approved listings go live with an MAO verified badge.",
+          "figures": [
+            {
+              "id": "admin-listings",
+              "as": "admin",
+              "url": "/admin-listings",
+              "steps": [
+                {
+                  "text": "**Search** and filter by type or status (Pending, Approved, Flagged, Rejected, Draft).",
+                  "target": {
+                    "sel": "input[placeholder^='Search by product']",
+                    "label": "Search & filter"
+                  }
+                },
+                {
+                  "text": "Tick **checkboxes** to approve or reject several listings at once.",
+                  "target": {
+                    "sel": "table input[type=checkbox]",
+                    "nth": 1,
+                    "label": "Select",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Click the **photo** to view it full size.",
+                  "target": {
+                    "sel": ".listing-thumb-btn",
+                    "label": "Photo",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "**Approve** publishes the listing with the MAO verified badge.",
+                  "target": {
+                    "sel": "button[title='Approve Listing']",
+                    "label": "Approve",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "**Flag** marks a listing for a closer look; **Reject** sends it back with a reason; **Delete** removes it.",
+                  "target": {
+                    "sel": "button[title='Flag Listing']",
+                    "label": "Flag / Reject / Delete",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "**Approval Log** downloads who approved or rejected what, and when.",
+                  "target": {
+                    "sel": ".export-btn",
+                    "label": "Approval Log",
+                    "labelPos": "left"
+                  }
+                }
+              ],
+              "viewport": {
+                "width": 1600,
+                "height": 1200
+              }
+            }
+          ],
+          "where": "Menu → Management → **Listings**"
+        },
+        {
+          "id": "transactions",
+          "title": "Monitoring transactions",
+          "summary": "Every deal between buyers and farmers is recorded so MAO can monitor trade in the municipality.",
+          "figures": [
+            {
+              "id": "admin-transactions",
+              "as": "admin",
+              "url": "/admin-transactions",
+              "steps": [
+                {
+                  "text": "**Search** by buyer, seller or transaction, and filter by status or type.",
+                  "target": {
+                    "sel": "input[placeholder^='Search transaction']",
+                    "label": "Search & filter"
+                  }
+                },
+                {
+                  "text": "Each **record** shows the buyer, seller, amount and the deal's step.",
+                  "target": {
+                    "sel": "h3",
+                    "text": "Transaction Records",
+                    "label": "Records",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "**Export Report** opens the transactions as a print-ready report you can print or save as PDF.",
+                  "target": {
+                    "sel": ".export-btn",
+                    "label": "Export Report",
+                    "labelPos": "left"
+                  }
+                }
+              ],
+              "viewport": {
+                "width": 1600,
+                "height": 1200
+              }
+            }
+          ],
+          "where": "Menu → Management → **Transactions**"
+        },
+        {
+          "id": "map",
+          "title": "Map monitoring",
+          "summary": "See where sellers are across Veruela's barangays and what they are selling.",
+          "figures": [
+            {
+              "id": "admin-map",
+              "as": "admin",
+              "url": "/admin-map",
+              "settle": 2500,
+              "steps": [
+                {
+                  "text": "**Search** by farmer or barangay, and filter by product type or barangay.",
+                  "target": {
+                    "sel": "input[placeholder^='Search farmer, barangay']",
+                    "label": "Search & filter"
+                  }
+                },
+                {
+                  "text": "Click a **pin** to see the seller and their listings.",
+                  "target": {
+                    "sel": ".leaflet-marker-icon",
+                    "label": "Seller pin",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "**Refresh** loads the latest locations.",
+                  "target": {
+                    "sel": ".refresh-pill",
+                    "label": "Refresh",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "Scroll down for **Product Distribution** and **Monitoring Alerts** (for example, sellers with no farm pin)."
+                }
+              ],
+              "viewport": {
+                "height": 1150
+              }
+            }
+          ],
+          "where": "Menu → Insights → **Map Monitoring**"
+        },
+        {
+          "id": "reports",
+          "title": "Reports and analytics",
+          "summary": "Monthly trade, product performance, verification summaries and the farmers-by-barangay list.",
+          "figures": [
+            {
+              "id": "admin-reports",
+              "as": "admin",
+              "url": "/admin-reports",
+              "settle": 2200,
+              "steps": [
+                {
+                  "text": "Choose the **period** (this month, last month, this year) and **product type**.",
+                  "target": {
+                    "sel": "select",
+                    "label": "Period & type"
+                  }
+                },
+                {
+                  "text": "**Export Report** opens the full report as a print-ready document with the MAO letterhead and signature lines. Print it or save it as PDF.",
+                  "target": {
+                    "sel": ".secondary-action",
+                    "label": "Export Report",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "**Print** prints the report or saves it as PDF.",
+                  "target": {
+                    "sel": ".print-action",
+                    "label": "Print",
+                    "labelPos": "below"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "admin-reports-barangay",
+              "as": "admin",
+              "url": "/admin-reports",
+              "settle": 2200,
+              "actions": [
+                {
+                  "scroll": {
+                    "sel": "h3",
+                    "text": "Farmers by Barangay"
+                  },
+                  "offset": 140
+                }
+              ],
+              "steps": [
+                {
+                  "text": "**Farmers by Barangay** lists registered farmers per barangay and purok.",
+                  "target": {
+                    "sel": "h3",
+                    "text": "Farmers by Barangay",
+                    "label": "Farmers by Barangay",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Filter by **barangay**, **purok** and **verification**, then **Export Report** for a print-ready list.",
+                  "target": {
+                    "sel": ".barangay-report-export",
+                    "label": "Export Report",
+                    "labelPos": "left"
+                  }
+                }
+              ]
+            }
+          ],
+          "where": "Menu → Insights → **Reports**"
+        },
+        {
+          "id": "notifications",
+          "title": "Notifications",
+          "summary": "New listings to approve, verification requests, transaction alerts and new users all arrive in Notifications.",
+          "figures": [
+            {
+              "id": "admin-notifications",
+              "viewport": {
+                "height": 960
+              },
+              "as": "admin",
+              "url": "/admin-notifications",
+              "steps": [
+                {
+                  "text": "**Categories** count each kind of alert.",
+                  "target": {
+                    "sel": ".notification-categories-panel",
+                    "label": "Categories",
+                    "labelPos": "below"
+                  }
+                },
+                {
+                  "text": "**Search** and filter by type or read status.",
+                  "target": {
+                    "sel": ".notification-toolbar",
+                    "label": "Search & filters"
+                  }
+                },
+                {
+                  "text": "**Mark all as read** clears the unread count.",
+                  "target": {
+                    "sel": ".mark-all-btn",
+                    "label": "Mark all as read",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "On each notification, the icons **mark it as read** or **delete** it."
+                }
+              ]
+            }
+          ],
+          "where": "Menu → System → **Notifications**"
+        },
+        {
+          "id": "users",
+          "title": "Managing users (administrator only)",
+          "summary": "See every farmer and buyer, verify farmers, and deactivate or remove accounts.",
+          "figures": [
+            {
+              "id": "admin-users",
+              "as": "admin",
+              "url": "/admin-users",
+              "steps": [
+                {
+                  "text": "**Search** by name, email or ID, and filter by role, status, verification or barangay.",
+                  "target": {
+                    "sel": "input[placeholder^='Search name, email']",
+                    "label": "Search & filter"
+                  }
+                },
+                {
+                  "text": "**View Submitted Documents** shows a farmer's ID and certificate.",
+                  "target": {
+                    "sel": "button[title='View Submitted Documents']",
+                    "label": "Documents",
+                    "labelPos": "above",
+                    "nth": 0
+                  }
+                },
+                {
+                  "text": "**Verify Farmer** approves a farmer whose documents are complete.",
+                  "target": {
+                    "sel": "button[title='Verify Farmer']",
+                    "label": "Verify",
+                    "labelPos": "below",
+                    "nth": 1
+                  }
+                },
+                {
+                  "text": "**Deactivate** blocks sign-in without deleting data (click again to reactivate). **Delete** removes the account.",
+                  "target": {
+                    "sel": "button[title='Deactivate Account']",
+                    "label": "Deactivate / Delete",
+                    "labelPos": "below",
+                    "nth": 2
+                  }
+                },
+                {
+                  "text": "**Export Users** opens the list as a print-ready report you can print or save as PDF.",
+                  "target": {
+                    "sel": ".export-btn",
+                    "label": "Export Users",
+                    "labelPos": "left"
+                  }
+                }
+              ],
+              "viewport": {
+                "width": 1680,
+                "height": 1200
+              },
+              "actions": [
+                {
+                  "select": {
+                    "sel": "select",
+                    "nth": 0
+                  },
+                  "value": "Farmer"
+                },
+                {
+                  "select": {
+                    "sel": "select",
+                    "nth": 2
+                  },
+                  "value": "Unverified"
+                }
+              ]
+            }
+          ],
+          "where": "Menu → Management → **Users**"
+        },
+        {
+          "id": "staff",
+          "title": "Managing MAO staff (administrator only)",
+          "summary": "Create accounts for MAO personnel, reset their passwords and see when they signed in.",
+          "figures": [
+            {
+              "id": "admin-staff",
+              "as": "admin",
+              "url": "/admin-staff",
+              "steps": [
+                {
+                  "text": "Click **Add Staff** to create a staff account.",
+                  "target": {
+                    "sel": ".add-staff-btn",
+                    "label": "Add Staff",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "**Search** staff by name, email or ID.",
+                  "target": {
+                    "sel": "input[placeholder^='Search name, email']",
+                    "label": "Search"
+                  }
+                },
+                {
+                  "text": "**Login History** shows when the staff member signed in and out.",
+                  "target": {
+                    "sel": "button",
+                    "text": "Login History",
+                    "label": "Login History",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "**Edit**, **Reset Password**, **Deactivate** or **Delete** the account with the buttons beside it.",
+                  "target": {
+                    "sel": "button",
+                    "text": "Reset Password",
+                    "label": "Reset Password",
+                    "labelPos": "below"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "admin-add-staff",
+              "as": "admin",
+              "url": "/admin-staff",
+              "actions": [
+                {
+                  "click": {
+                    "sel": ".add-staff-btn"
+                  }
+                }
+              ],
+              "steps": [
+                {
+                  "text": "Fill in the staff member's **name**, **email** and **phone**.",
+                  "target": {
+                    "sel": ".staff-modal label",
+                    "nth": 0,
+                    "label": "Details",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Set a starting **password** and give it to them in person. They should change it after signing in."
+                },
+                {
+                  "text": "Click the button at the bottom of the form to create the account.",
+                  "target": {
+                    "sel": ".staff-modal-submit",
+                    "label": "Create",
+                    "labelPos": "above"
+                  }
+                }
+              ]
+            }
+          ],
+          "where": "Menu → Management → **Staff**"
+        },
+        {
+          "id": "system-settings",
+          "title": "System settings (administrator only)",
+          "summary": "Rules for account deactivation, listing approval, document verification, notifications and security.",
+          "figures": [
+            {
+              "id": "admin-settings",
+              "as": "admin",
+              "url": "/admin-settings",
+              "steps": [
+                {
+                  "text": "Each **card** controls one part of the system, for example whether new listings need approval.",
+                  "target": {
+                    "sel": "h3",
+                    "text": "Listing Approval",
+                    "label": "Setting groups",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Change the options you need, then scroll down and click **Save Settings**."
+                }
+              ]
+            }
+          ],
+          "where": "Menu → System → **Settings**"
+        },
+        {
+          "id": "my-account",
+          "title": "Your administrator account",
+          "summary": "Change the administrator password. (MAO staff passwords are reset from Staff.)",
+          "figures": [
+            {
+              "id": "admin-account",
+              "as": "admin",
+              "url": "/admin-account",
+              "steps": [
+                {
+                  "text": "Click **My Account** in the menu.",
+                  "target": {
+                    "sel": "aside a[href='/admin-account']",
+                    "label": "My Account",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Type your **current password**, then the **new password** twice.",
+                  "target": {
+                    "sel": "input[placeholder='Enter current password']",
+                    "label": "Current password"
+                  }
+                },
+                {
+                  "text": "Click **Update Password**.",
+                  "target": {
+                    "sel": ".settings-save-btn",
+                    "label": "Update Password",
+                    "labelPos": "right"
+                  }
+                }
+              ]
+            }
+          ],
+          "where": "Menu → System → **My Account**"
+        },
+        {
+          "id": "help",
+          "title": "Using this help manual",
+          "summary": "This manual is always available from Help in the menu, and you can download it as a printable PDF.",
+          "figures": [
+            {
+              "id": "admin-help",
+              "as": "admin",
+              "url": "/admin-help",
+              "steps": [
+                {
+                  "text": "Click **Help** in the menu.",
+                  "target": {
+                    "sel": "aside a[href='/admin-help']",
+                    "label": "Help",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "**Download PDF** saves a printable copy of the manual for your account.",
+                  "target": {
+                    "sel": ".help-download-btn",
+                    "label": "Download PDF",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "**Print manual** opens the same PDF in a new tab, ready to print.",
+                  "target": {
+                    "sel": ".help-print-btn",
+                    "label": "Print manual",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "**Search** the manual. The Contents list shows only the topics that match.",
+                  "target": {
+                    "sel": ".help-search",
+                    "label": "Search",
+                    "labelPos": "left"
+                  }
+                },
+                {
+                  "text": "Click any topic in **Contents** to jump to it.",
+                  "target": {
+                    "sel": ".help-contents-cols button",
+                    "label": "Jump to a topic",
+                    "labelPos": "right"
+                  }
+                },
+                {
+                  "text": "Click any picture to see it larger. The green **Contents** button at the bottom right brings you back to the list."
+                }
+              ],
+              "actions": [
+                {
+                  "scroll": {
+                    "sel": "aside a[href='/admin-help']"
+                  },
+                  "offset": 450
+                }
+              ]
+            }
+          ],
+          "where": "Menu → System → **Help**"
+        },
+        {
+          "id": "phone",
+          "title": "Using VOLT on a phone or tablet",
+          "summary": "VOLT works in the browser of any phone or tablet. No app needs to be installed. On a small screen the menu is folded away behind the menu button.",
+          "where": "The **menu** button at the top left of every page",
+          "figures": [
+            {
+              "id": "admin-phone",
+              "as": "admin",
+              "url": "/admin-dashboard",
+              "viewport": {
+                "width": 390,
+                "height": 844,
+                "isMobile": true,
+                "hasTouch": true,
+                "deviceScaleFactor": 2
+              },
+              "phone": true,
+              "caption": "VOLT on a phone. The menu is folded away to make room for the page.",
+              "steps": [
+                {
+                  "text": "Tap the **menu** button to open the menu.",
+                  "target": {
+                    "sel": ".pro-mobile-menu-btn",
+                    "label": "Menu",
+                    "labelPos": "below"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "admin-phone-menu",
+              "as": "admin",
+              "url": "/admin-dashboard",
+              "viewport": {
+                "width": 390,
+                "height": 844,
+                "isMobile": true,
+                "hasTouch": true,
+                "deviceScaleFactor": 2
+              },
+              "phone": true,
+              "actions": [
+                {
+                  "click": {
+                    "sel": ".pro-mobile-menu-btn"
+                  }
+                },
+                {
+                  "scroll": {
+                    "sel": "aside a[href='/admin-help']"
+                  },
+                  "offset": 420
+                }
+              ],
+              "caption": "The menu opened on a phone.",
+              "steps": [
+                {
+                  "text": "Tap a page to open it. The menu closes by itself.",
+                  "target": {
+                    "sel": "aside a[href='/admin-dashboard']",
+                    "label": "Pages",
+                    "labelPos": "above"
+                  }
+                },
+                {
+                  "text": "**Help** opens this manual on your phone.",
+                  "target": {
+                    "sel": "aside a[href='/admin-help']",
+                    "label": "Help",
+                    "labelPos": "below"
+                  }
+                }
+              ]
+            }
+          ],
+          "tips": [
+            "Want VOLT on your home screen? In Chrome, open the browser menu (⋮) and choose **Add to Home screen**. On iPhone Safari, tap **Share → Add to Home Screen**.",
+            "Turn the phone sideways to see wide tables more easily."
+          ]
+        },
+        {
+          "id": "security",
+          "title": "Privacy and security",
+          "summary": "VOLT protects your account and your personal details. Here is what it does, and what you should do.",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "**Role-based access.** MAO staff do not see Users, Staff, System Settings or My Account. Only the administrator does.",
+                "**Every staff sign-in is recorded.** The administrator sees it under **Staff → Login History**.",
+                "**Farmer documents are private.** IDs and certificates are seen only by MAO, never by buyers.",
+                "**Farm locations shown to buyers are approximate.** MAO sees the exact pins for monitoring.",
+                "**Passwords are stored encrypted**, and repeated wrong passwords pause sign-in for 15 minutes."
+              ]
+            }
+          ],
+          "tips": [
+            "Never share an MAO account. Each staff member gets their own.",
+            "Always **Logout** when you leave an office computer."
+          ]
+        },
+        {
+          "id": "faq",
+          "title": "Troubleshooting and FAQ",
+          "summary": "Answers to the problems and questions users run into most.",
+          "blocks": [
+            {
+              "type": "faq",
+              "items": [
+                {
+                  "q": "A staff member forgot their password.",
+                  "a": "The administrator opens **Staff**, finds the person and resets the password. Staff cannot use the email reset link."
+                },
+                {
+                  "q": "A farmer's documents are unreadable.",
+                  "a": "**Reject** with a clear reason (for example, *ID photo is blurry*). The farmer is notified and can upload them again."
+                },
+                {
+                  "q": "A listing went live without review.",
+                  "a": "Farm products such as eggs and vegetables may not need review, depending on the listing approval rules in **Settings**. Live animals always go through the queue."
+                },
+                {
+                  "q": "How do I keep a record outside VOLT?",
+                  "a": "Use **Export** on Users, Listings, Verification and Transactions, or print the **Reports** page."
+                },
+                {
+                  "q": "It says “Too many login attempts”.",
+                  "a": "For your safety VOLT pauses sign-in after several wrong passwords. Wait **15 minutes** and try again, or use **Forgot password**."
+                },
+                {
+                  "q": "The 6-digit code did not arrive.",
+                  "a": "Check your **Spam** folder, wait a minute and use **Resend code**. A code works for **10 minutes** only."
+                },
+                {
+                  "q": "My password is not accepted.",
+                  "a": "A password needs at least **8 characters** with an **uppercase** letter, a **lowercase** letter and a **number**, for example *Veruela2026*."
+                },
+                {
+                  "q": "I was signed out by myself.",
+                  "a": "For security, VOLT asks you to sign in again after **7 days**."
+                },
+                {
+                  "q": "A page looks wrong or doesn't load.",
+                  "a": "Check your internet connection, then reload the page (pull down on a phone, or press **Ctrl + F5** on a computer). If it keeps happening, tell MAO which page it was and at what time."
+                },
+                {
+                  "q": "Can the farmer deliver instead of the buyer picking up?",
+                  "a": "Yes, if the listing says **Delivery only** or **Pickup or delivery**. In the offer, choose **Delivery**, enter the delivery address and agree on a **delivery fee** (0 for free delivery). The fee is shown separately and added to the deal total."
+                },
+                {
+                  "q": "Does VOLT handle the payment?",
+                  "a": "No. VOLT records the agreed price and payment method (**Cash on pickup** or **on delivery**, **Down payment, balance on pickup/delivery**, or **Bank / GCash transfer**), plus any agreed delivery fee. The buyer pays the farmer directly as agreed in the deal."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "account": {
+        "who": "The administrator and the personnel of the Municipal Agriculture Office of Veruela.",
+        "can": [
+          "See what needs attention today on the Command Center",
+          "Verify farmers and check listing health documents",
+          "Approve or reject listings",
+          "Monitor transactions and seller locations",
+          "View and export reports",
+          "Administrator only: manage users and MAO staff, system settings and the administrator account"
+        ],
+        "where": [
+          "Overview: **Dashboard**",
+          "Management: **Users**, **Staff**, **Listings**, **Verification**, **Transactions**",
+          "Insights: **Map Monitoring**, **Reports**",
+          "System: **Notifications**, **Settings**, **My Account**, **Help**"
+        ]
+      }
+    }
+  },
+  "document": {
+    "system": "VOLT: Veruela Online Livestock Trade",
+    "tagline": "A web-based livestock and farm product marketplace for the Municipality of Veruela, Agusan del Sur",
+    "version": "1.0",
+    "date": "November 20, 2026",
+    "developer": "the VOLT development team",
+    "beneficiary": "Municipal Agriculture Office (MAO), Veruela, Agusan del Sur",
+    "language": "English",
+    "format": "A4 portrait",
+    "copyright": "This user manual, its text, its pictures and its organization, and the VOLT system it describes, are original works of the developers. No part of this manual may be copied, distributed or published without the written permission of the developers, except for the use of the Municipal Agriculture Office of Veruela and its users.",
+    "sampleNote": "The pictures in this manual use demonstration data. The names, prices and numbers shown are not real."
+  }
+}

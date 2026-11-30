@@ -15,6 +15,7 @@ import {
   LogOut,
   Menu,
   X,
+  LifeBuoy,
 } from "lucide-react";
 
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -154,6 +155,10 @@ function AdminLayout() {
               <KeyRound size={20} /> My Account
             </Link>
           )}
+
+          <Link className={isActive("/admin-help")} to="/admin-help">
+            <LifeBuoy size={20} /> Help
+          </Link>
         </nav>
 
         <button

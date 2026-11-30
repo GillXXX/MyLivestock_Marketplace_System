@@ -8,7 +8,7 @@ import {
   TrendingUp,
   Printer,
   Calendar,
-  FileSpreadsheet,
+  FileText,
   PieChart,
   Filter,
   CheckCircle,
@@ -22,7 +22,8 @@ import {
 } from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
-import { exportSectionsToCsv } from "../utils/exportCsv";
+import { printReport } from "../utils/printReport";
+import { peso } from "../utils/dealTerms";
 import useGoBack from "../utils/useGoBack";
 import AdminStatCard from "../components/AdminStatCard";
 import ProductTypeOptions from "../components/ProductTypeOptions";
@@ -113,29 +114,16 @@ function AdminReports() {
   const deltaPct = (row) => (row.delta && row.delta.pct != null ? `${row.delta.pct}%` : "—");
 
   const handleExport = () => {
-    exportSectionsToCsv("admin-report.csv", [
-      {
-        title: `Report Summary (${periodLabel}, ${
-          livestockFilter === "All Livestock" ? "All Types" : livestockFilter
-        })`,
-        columns: [
-          { label: "Metric", value: (r) => r.metric },
-          { label: "Value", value: (r) => r.value },
-        ],
-        rows: [
-          { metric: "New Farmers", value: metrics.totalFarmers },
-          { metric: "New Buyers", value: metrics.totalBuyers },
-          { metric: "Items Sold", value: metrics.livestockSold },
-          { metric: "Trade Value", value: `₱${Number(metrics.tradeValue).toLocaleString()}` },
-        ],
-      },
+    const typeLabel = livestockFilter === "All Livestock" ? "All Livestock Types" : livestockFilter;
+
+    printReport("Livestock Marketplace Report", [
       {
         title: "Product Performance",
         columns: [
           { label: "Product Type", value: (l) => l.type },
           { label: "Records", value: (l) => l.total },
           { label: "Percent", value: (l) => l.percent },
-          { label: "Value", value: (l) => l.value },
+          { label: "Value", value: (l) => peso(l.value), align: "right" },
           { label: "Trend vs Prior Period", value: deltaPct },
         ],
         rows: livestockData,
@@ -158,7 +146,7 @@ function AdminReports() {
           { label: "Product", value: (r) => r.livestock_type },
           { label: "Completed", value: (r) => r.completed },
           { label: "Pending", value: (r) => r.pending },
-          { label: "Total Value", value: (r) => r.totalValue },
+          { label: "Total Value", value: (r) => peso(r.totalValue), align: "right" },
           { label: "Trend vs Prior Period", value: deltaPct },
         ],
         rows: monthlyTransactions,
@@ -167,12 +155,24 @@ function AdminReports() {
         title: "Trade Value Trend (Last 6 Months)",
         columns: [
           { label: "Month", value: (r) => r.month },
-          { label: "Trade Value", value: (r) => r.tradeValue },
+          { label: "Trade Value", value: (r) => peso(r.tradeValue), align: "right" },
           { label: "Completed Transactions", value: (r) => r.completed },
         ],
         rows: monthlyTrend,
       },
-    ]);
+    ], {
+      subtitle: `${periodLabel} · ${typeLabel}`,
+      meta: [
+        { label: "Reporting Period", value: periodLabel },
+        { label: "Livestock Type", value: typeLabel },
+      ],
+      highlights: [
+        { label: "New Farmers", value: Number(metrics.totalFarmers || 0).toLocaleString() },
+        { label: "New Buyers", value: Number(metrics.totalBuyers || 0).toLocaleString() },
+        { label: "Items Sold", value: Number(metrics.livestockSold || 0).toLocaleString() },
+        { label: "Trade Value", value: peso(metrics.tradeValue || 0) },
+      ],
+    });
   };
 
   if (loading) {
@@ -241,8 +241,8 @@ function AdminReports() {
         )}
 
         <button className="secondary-action" type="button" onClick={handleExport}>
-          <FileSpreadsheet size={18} />
-          Export CSV
+          <FileText size={18} />
+          Export Report
         </button>
 
         <button className="print-action" type="button" onClick={() => window.print()}>

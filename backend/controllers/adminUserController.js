@@ -1,4 +1,5 @@
 const db = require("../config/db");
+const { parseAutoCheck } = require("../utils/autoCheck");
 const { createNotification } = require("../utils/notify");
 const { getSystemSettings } = require("../utils/systemSettings");
 const { withSignedUrls } = require("../utils/privateFiles");
@@ -23,6 +24,7 @@ const getAdminUsers = async (req, res) => {
         u.verification_status,
         u.verification_note,
         u.verification_submitted_at,
+        u.rsbsa_number,
         u.created_at,
         COUNT(l.id) AS listings
       FROM users u
@@ -112,6 +114,8 @@ const getFarmerVerificationQueue = async (req, res) => {
         profile_image,
         verification_document,
         verification_submitted_at,
+        rsbsa_number,
+        auto_check,
         created_at
       FROM users
       WHERE role = 'farmer' AND verification_status = 'Pending'
@@ -120,6 +124,7 @@ const getFarmerVerificationQueue = async (req, res) => {
 
     for (const farmer of farmers) {
       farmer.verification_document = withSignedUrls(farmer.verification_document);
+      farmer.auto_check = parseAutoCheck(farmer.auto_check);
     }
 
     res.json({ farmers });

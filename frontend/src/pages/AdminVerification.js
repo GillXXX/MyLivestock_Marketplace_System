@@ -7,7 +7,6 @@ import {
   XCircle,
   FileText,
   ArrowLeft,
-  Download,
   ShieldCheck,
   AlertTriangle,
   Clock,
@@ -19,17 +18,24 @@ import {
 } from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
-import { exportToCsv } from "../utils/exportCsv";
+import { printTable } from "../utils/printReport";
 import useGoBack from "../utils/useGoBack";
 import AdminStatCard from "../components/AdminStatCard";
 import FarmerVerificationQueue from "../components/FarmerVerificationQueue";
+import VeterinarianRegistry from "../components/VeterinarianRegistry";
+import { AutoCheckBadge } from "../components/AutoCheckList";
+import DocumentViewer from "../components/DocumentViewer";
 import {
+  DOCUMENT_TYPES,
   getDocumentRequirement,
-  LIVESTOCK_DOCUMENT_REQUIREMENT,
-  getDocumentLabel,
+  normalizeDocuments,
+  getMissingDocuments,
+  documentLabel,
+  describeRequirement,
 } from "../utils/livestockDocRequirements";
 import { LIVESTOCK_TYPES, getProductIcon } from "../utils/productCatalog";
 import { API_URL } from "../config";
+import { formatVhcDate, today } from "../utils/vhc";
 import "./AdminVerification.css";
 
 // Quick picks for the most common problems; the reviewer can edit or
@@ -38,8 +44,11 @@ const REJECT_REASONS = [
   "Certificate is blurry or unreadable",
   "Wrong document uploaded",
   "Certificate is expired",
+  "Proof of ownership is missing or doesn't match",
   "Details don't match the listing",
 ];
+
+const isExpired = (listing) => Boolean(listing.vhc_expires_on) && listing.vhc_expires_on < today();
 
 function AdminVerification() {
   const navigate = useNavigate();
@@ -49,6 +58,8 @@ function AdminVerification() {
   const isStaff = currentUser.role === "mao_staff";
 
   const [documents, setDocuments] = useState([]);
+  // The listing whose documents are open, and which one: { listing, index }.
+  const [viewing, setViewing] = useState(null);
   const [stats, setStats] = useState({
     pending: 0,
     approved: 0,
@@ -150,29 +161,24 @@ function AdminVerification() {
     if (ok) setRejectTarget(null);
   };
 
-  const getDocumentUrls = (doc) => {
-    if (!doc.documents) return [];
-    try {
-      const parsed = JSON.parse(doc.documents);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (error) {
-      return [];
-    }
-  };
-
-  // A live-animal listing that hasn't attached its required document(s)
-  const isMissingDocuments = (doc) => {
-    const requirement = getDocumentRequirement(doc.livestock_type, doc.category);
-    return Boolean(requirement) && getDocumentUrls(doc).length < requirement.minDocuments;
-  };
+  // A live-animal listing that hasn't attached every required document
+  // (an old listing with only the barangay certificate counts as missing).
+  const isMissingDocuments = (doc) => getMissingDocuments(doc.livestock_type, doc.category, doc.documents).length > 0;
 
   const handleExport = () => {
-    exportToCsv("verification-records.csv", [
+    printTable("Document Verification Records", [
       { label: "Document ID", value: (d) => `DOC-${d.id}` },
       { label: "Farmer", value: (d) => d.farmer_name },
       { label: "Livestock", value: (d) => d.livestock_type },
       { label: "Document Type", value: (d) => getDocumentType(d.livestock_type, d.category) },
-      { label: "Files", value: (d) => getDocumentUrls(d).length },
+      {
+        label: "Attached",
+        value: (d) => normalizeDocuments(d.documents).map((x) => documentLabel(x.type)).join("; ") || "None",
+      },
+      {
+        label: "Missing",
+        value: (d) => getMissingDocuments(d.livestock_type, d.category, d.documents).map(documentLabel).join("; ") || "—",
+      },
       { label: "Date Submitted", value: (d) => new Date(d.created_at).toLocaleDateString() },
       {
         label: "Status",
@@ -231,14 +237,15 @@ function AdminVerification() {
             <span>MAO Document Control</span>
             <h1>Document Verification</h1>
             <p>
-              Review barangay health certificates submitted with each
-              livestock listing. Farm products may attach optional documents.
+              Review the veterinary health certificate on every livestock listing, and
+              the certificate of ownership / transfer for cattle and carabao. Farm
+              products may attach optional documents.
             </p>
           </div>
         </div>
 
         <button className="export-btn" type="button" onClick={handleExport}>
-          <Download size={18} />
+          <FileText size={18} />
           Export Records
         </button>
       </header>
@@ -299,7 +306,8 @@ function AdminVerification() {
             onChange={(e) => setDocumentFilter(e.target.value)}
           >
             <option>All Document Types</option>
-            <option>Barangay health certificate</option>
+            <option>{describeRequirement("Goat")}</option>
+            <option>{describeRequirement("Cattle")}</option>
           <option>{OPTIONAL_DOCUMENT_LABEL}</option>
           </select>
 
@@ -353,7 +361,8 @@ function AdminVerification() {
               ) : (
                 filteredDocuments.map((doc) => {
                   const documentType = getDocumentType(doc.livestock_type, doc.category);
-                  const docUrls = getDocumentUrls(doc);
+                  const attached = normalizeDocuments(doc.documents);
+                  const missing = getMissingDocuments(doc.livestock_type, doc.category, doc.documents);
                   const requirement = getDocumentRequirement(doc.livestock_type, doc.category);
                   const displayStatus =
                     doc.status === "Available"
@@ -406,23 +415,44 @@ function AdminVerification() {
                       <td>{documentType}</td>
 
                       <td>
-                        <div className="file-cell">
-                          <FileText size={18} />
-                          <span>
-                            {docUrls.length > 0
-                              ? getDocumentLabel(doc.livestock_type, doc.category)
-                              : "No file uploaded"}
-                            {docUrls.length > 1 ? ` (+${docUrls.length - 1} more)` : ""}
-                          </span>
-                        </div>
+                        <ul className="doc-checklist">
+                          {attached.map((file, fileIndex) => (
+                            <li key={`${file.type}-${fileIndex}`} className={DOCUMENT_TYPES[file.type]?.legacy ? "legacy" : "present"}>
+                              <FileText size={15} />
+                              <button
+                                type="button"
+                                className="doc-checklist-open"
+                                onClick={() => setViewing({ listing: doc, index: fileIndex })}
+                              >
+                                {documentLabel(file.type)}
+                              </button>
+                              {DOCUMENT_TYPES[file.type]?.legacy && <small>old requirement</small>}
+                            </li>
+                          ))}
+                          {missing.map((type) => (
+                            <li key={type} className="missing">
+                              <XCircle size={15} />
+                              <span>{documentLabel(type)}</span>
+                              <small>missing</small>
+                            </li>
+                          ))}
+                          {isExpired(doc) && (
+                            <li className="missing">
+                              <XCircle size={15} />
+                              <span>VHC expired {formatVhcDate(doc.vhc_expires_on)}</span>
+                            </li>
+                          )}
+                          {attached.length === 0 && missing.length === 0 && (
+                            <li className="none">
+                              <FileText size={15} />
+                              <span>No file uploaded</span>
+                            </li>
+                          )}
+                        </ul>
 
                         {requirement && (
-                          <span
-                            className={`doc-completeness ${
-                              docUrls.length >= requirement.minDocuments ? "complete" : "incomplete"
-                            }`}
-                          >
-                            {docUrls.length}/{requirement.minDocuments} required
+                          <span className={`doc-completeness ${missing.length === 0 ? "complete" : "incomplete"}`}>
+                            {requirement.documents.length - missing.length}/{requirement.documents.length} required
                           </span>
                         )}
                       </td>
@@ -433,6 +463,7 @@ function AdminVerification() {
                         <span className={`doc-status ${displayStatus.toLowerCase()}`}>
                           {displayStatus}
                         </span>
+                        <AutoCheckBadge autoCheck={doc.auto_check} />
                         {displayStatus === "Rejected" && doc.review_note && (
                           <small className="doc-review-note" title={doc.review_note}>
                             {doc.review_note}
@@ -442,26 +473,15 @@ function AdminVerification() {
 
                       <td>
                         <div className="verification-actions">
-                          {docUrls.length > 0 && (
-                            <>
-                              <button
-                                className="neutral"
-                                title="View Document"
-                                type="button"
-                                onClick={() => window.open(docUrls[0], "_blank")}
-                              >
-                                <Eye size={17} />
-                              </button>
-
-                              <button
-                                className="neutral"
-                                title="Download File"
-                                type="button"
-                                onClick={() => window.open(docUrls[0], "_blank")}
-                              >
-                                <Download size={17} />
-                              </button>
-                            </>
+                          {attached.length > 0 && (
+                            <button
+                              className="neutral"
+                              title="View Document"
+                              type="button"
+                              onClick={() => setViewing({ listing: doc, index: 0 })}
+                            >
+                              <Eye size={17} />
+                            </button>
                           )}
 
                           <button
@@ -491,6 +511,8 @@ function AdminVerification() {
           </table>
         </div>
       </section>
+
+      <VeterinarianRegistry />
 
       <section className="verification-guide">
         <div className="verification-guide-header">
@@ -525,9 +547,16 @@ function AdminVerification() {
 
           <dl>
             <div>
-              <dt>Livestock</dt>
+              <dt>All livestock</dt>
               <dd>
-                {LIVESTOCK_DOCUMENT_REQUIREMENT.documents[0]}
+                {documentLabel("vet_health")}
+                <span className="req-tag required">Required</span>
+              </dd>
+            </div>
+            <div>
+              <dt>Cattle, carabao, horse</dt>
+              <dd>
+                {documentLabel("ownership")}
                 <span className="req-tag required">Required</span>
               </dd>
             </div>
@@ -541,6 +570,61 @@ function AdminVerification() {
           </dl>
         </div>
       </section>
+
+      {viewing && (
+        <DocumentViewer
+          title={`${viewing.listing.livestock_type} listing documents`}
+          owner={viewing.listing.farmer_name}
+          documents={normalizeDocuments(viewing.listing.documents).map((file) => ({
+            label: documentLabel(file.type),
+            url: file.url,
+            issuer: DOCUMENT_TYPES[file.type].issuer,
+          }))}
+          startIndex={viewing.index}
+          autoCheck={viewing.listing.auto_check}
+          status={
+            viewing.listing.status === "Available"
+              ? "Approved"
+              : viewing.listing.status === "Flagged"
+              ? "Rejected"
+              : viewing.listing.status
+          }
+          note={
+            isMissingDocuments(viewing.listing)
+              ? `Missing: ${getMissingDocuments(
+                  viewing.listing.livestock_type,
+                  viewing.listing.category,
+                  viewing.listing.documents
+                )
+                  .map(documentLabel)
+                  .join(", ")}`
+              : isExpired(viewing.listing)
+              ? `The health certificate expired on ${formatVhcDate(viewing.listing.vhc_expires_on)}.`
+              : null
+          }
+          details={[
+            { label: "Record", value: `DOC-${viewing.listing.id}` },
+            { label: "Listing", value: viewing.listing.livestock_type },
+            { label: "Submitted", value: new Date(viewing.listing.created_at).toLocaleDateString() },
+            // As typed by the farmer, to compare with the scanned certificate.
+            { label: "VHC number", value: viewing.listing.vhc_number },
+            { label: "VHC veterinarian", value: viewing.listing.vhc_vet_name },
+            { label: "VHC PRC license", value: viewing.listing.vhc_prc_license },
+            { label: "VHC issued", value: formatVhcDate(viewing.listing.vhc_issued_on) },
+            {
+              label: "VHC expires",
+              value:
+                viewing.listing.vhc_expires_on &&
+                `${formatVhcDate(viewing.listing.vhc_expires_on)}${isExpired(viewing.listing) ? " (EXPIRED)" : ""}`,
+            },
+          ]}
+          actions={[
+            { label: "Approve", icon: CheckCircle, onClick: () => updateStatus(viewing.listing.id, "Available") },
+            { label: "Reject", icon: XCircle, tone: "danger", onClick: () => openReject(viewing.listing) },
+          ]}
+          onClose={() => setViewing(null)}
+        />
+      )}
 
       {rejectTarget && (
         <div className="doc-modal-overlay" onClick={() => !rejecting && setRejectTarget(null)}>
@@ -737,33 +821,29 @@ function initials(name) {
 }
 
 function getDocumentType(type, category) {
-  const requirement = getDocumentRequirement(type, category);
-  return requirement ? requirement.documents[0] : OPTIONAL_DOCUMENT_LABEL;
+  return describeRequirement(type, category) || OPTIONAL_DOCUMENT_LABEL;
 }
 
-function GuideCard({ icon: Icon, accent, type, documents, logic }) {
+function GuideCard({ icon: Icon, accent, type, documents }) {
   return (
     <div className={`guide-card accent-${accent}`}>
       <div className="guide-card-top">
         <div className="guide-card-icon">
           <Icon size={20} strokeWidth={2.25} />
         </div>
-        <span className="guide-logic-pill">
-          {logic === "both"
-            ? "Requires both"
-            : logic === "single"
-            ? "Required"
-            : "Requires either"}
-        </span>
+        <span className="guide-logic-pill">{documents.length > 1 ? "Requires both" : "Required"}</span>
       </div>
 
       <strong>{type}</strong>
 
       <ul className="guide-doc-list">
-        {documents.map((doc) => (
-          <li key={doc}>
+        {documents.map((key) => (
+          <li key={key}>
             <FileText size={13} />
-            {doc}
+            <span>
+              {documentLabel(key)}
+              <small>{DOCUMENT_TYPES[key].issuer}</small>
+            </span>
           </li>
         ))}
       </ul>

@@ -50,8 +50,13 @@ app.use(
 // machine (loopback) — the React dev server's proxy, or a host's local
 // front proxy — so a client connecting directly can't spoof its IP.
 // TRUST_PROXY=true trusts one proxy hop from anywhere, for hosts whose
-// proxy connects from another address.
-app.set("trust proxy", process.env.TRUST_PROXY === "true" ? 1 : "loopback");
+// proxy connects from another address. A number trusts that many hops, e.g.
+// TRUST_PROXY=2 for Cloudflare in front of a host's local proxy.
+const trustProxy = process.env.TRUST_PROXY;
+app.set(
+  "trust proxy",
+  /^[1-9]$/.test(trustProxy || "") ? Number(trustProxy) : trustProxy === "true" ? 1 : "loopback"
+);
 
 const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:3000")
   .split(",")
@@ -61,6 +66,8 @@ const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:3000")
 app.use(
   cors({
     origin: allowedOrigins,
+    // Lets the listed origins send the HttpOnly session cookie.
+    credentials: true,
   })
 );
 app.use(express.json());
@@ -182,6 +189,7 @@ const adminNotificationRoutes = require("./routes/adminNotificationRoutes");
 const adminReportRoutes = require("./routes/adminReportRoutes");
 const adminSettingRoutes = require("./routes/adminSettingRoutes");
 const adminAccountRoutes = require("./routes/adminAccountRoutes");
+const adminVeterinarianRoutes = require("./routes/adminVeterinarianRoutes");
 const publicRoutes = require("./routes/publicRoutes");
 
 const protect = require("./middleware/authMiddleware");
@@ -213,6 +221,7 @@ app.use("/api/admin/notifications", adminNotificationRoutes);
 app.use("/api/admin/reports", adminReportRoutes);
 app.use("/api/admin/settings", adminSettingRoutes);
 app.use("/api/admin/account", adminAccountRoutes);
+app.use("/api/admin/veterinarians", adminVeterinarianRoutes);
 app.use("/api/public", publicRoutes);
 
 // Deployment check: is the app up, are its required settings present and
@@ -220,7 +229,7 @@ app.use("/api/public", publicRoutes);
 // the database — the actual database error (which can include its user and
 // host) goes to the server log, never to the browser.
 app.get("/api/health", async (req, res) => {
-  const missingSettings = ["DB_HOST", "DB_USER", "DB_NAME", "JWT_SECRET", "GOOGLE_CLIENT_ID"].filter(
+  const missingSettings = ["DB_HOST", "DB_USER", "DB_NAME", "JWT_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"].filter(
     (key) => !process.env[key]
   );
   let database = "ok";
@@ -268,7 +277,7 @@ app.use((err, req, res, next) => {
 
   if (err instanceof multer.MulterError) {
     if (err.code === "LIMIT_FILE_SIZE") {
-      const maxSize = err.field === "attachment" ? "25MB" : "8MB";
+      const maxSize = { attachment: "25MB", doc_vet_health: "5MB" }[err.field] || "8MB";
       return res.status(400).json({ message: `File is too large. Maximum size is ${maxSize}.` });
     }
     return res.status(400).json({ message: err.message });

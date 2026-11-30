@@ -18,7 +18,7 @@ import {
   Hash,
 } from "lucide-react";
 
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import AdminStatCard from "../components/AdminStatCard";
 import ProductTypeOptions, { matchesTypeFilter } from "../components/ProductTypeOptions";
 import { API_URL } from "../config";
@@ -29,7 +29,12 @@ import {
   formatQuantity,
   formatWeight,
 } from "../utils/productCatalog";
-import { getDocumentLabel } from "../utils/livestockDocRequirements";
+import { DOCUMENT_TYPES, normalizeDocuments } from "../utils/livestockDocRequirements";
+import AutoCheckList, { isAutoRejection } from "../components/AutoCheckList";
+import DocumentViewer from "../components/DocumentViewer";
+import VhcStatus, { VhcBadge, vhcAlertText, canUploadVhc } from "../components/VhcStatus";
+import VhcUploadModal from "../components/VhcUploadModal";
+import { farmerDocumentLabel } from "../utils/vhc";
 import useGoBack from "../utils/useGoBack";
 import "./Listings.css";
 
@@ -49,6 +54,13 @@ function Listings() {
   const [typeFilter, setTypeFilter] = useState("All Types");
   const [statusFilter, setStatusFilter] = useState("All Status");
   const [selectedListing, setSelectedListing] = useState(null);
+  // Index of the document open in the viewer, or null.
+  const [openDocument, setOpenDocument] = useState(null);
+
+  // Listing whose VHC is being replaced; ?vhc=<id> (from the dashboard)
+  // opens it directly.
+  const [vhcListing, setVhcListing] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -90,6 +102,21 @@ function Listings() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate]);
 
+  useEffect(() => {
+    const wanted = searchParams.get("vhc");
+    if (!wanted || loading) return;
+    const listing = listings.find((item) => String(item.id) === wanted);
+    if (listing && canUploadVhc(listing)) setVhcListing(listing);
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams, listings, loading]);
+
+  const handleVhcSaved = (message) => {
+    setVhcListing(null);
+    setSelectedListing(null);
+    alert(message || "VHC uploaded and sent to MAO for review");
+    fetchListings();
+  };
+
   const formatPostedTime = (time) => {
     if (!time) return "";
 
@@ -100,17 +127,6 @@ function Listings() {
     if (diffDays < 30) return `Posted ${diffDays} days ago`;
 
     return `Posted ${new Date(time).toLocaleDateString()}`;
-  };
-
-  const parseDocuments = (documents) => {
-    if (!documents) return [];
-
-    try {
-      const parsed = JSON.parse(documents);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (error) {
-      return [];
-    }
   };
 
   const handlePublish = async (item) => {
@@ -134,6 +150,8 @@ function Listings() {
         alert(data.message || "Failed to publish listing");
         return;
       }
+
+      alert(data.message);
 
       fetchListings();
     } catch (error) {
@@ -366,7 +384,23 @@ function Listings() {
                       ? `${formatQuantity(item.quantity, item.unit)} available`
                       : "Out of stock"}
                   </span>
+
+                  <VhcBadge status={item.vhc_status} />
                 </div>
+
+                {vhcAlertText(item) && canUploadVhc(item) && (
+                  <>
+                    {item.vhc_status !== "Missing" && <p className="vhc-card-reason">{vhcAlertText(item)}</p>}
+                    <button
+                      type="button"
+                      className={`vhc-card-alert ${item.vhc_status.toLowerCase()}`}
+                      onClick={() => setVhcListing(item)}
+                    >
+                      <UploadCloud size={15} />
+                      Upload new VHC
+                    </button>
+                  </>
+                )}
 
                 <div className="premium-card-actions">
                   <button
@@ -464,7 +498,10 @@ function Listings() {
               {(selectedListing.status === "Rejected" || selectedListing.status === "Flagged") &&
                 selectedListing.review_note && (
                   <div className="listing-review-note">
-                    <strong>MAO {selectedListing.status === "Rejected" ? "rejected" : "flagged"} this listing:</strong>{" "}
+                    <strong>
+                      {isAutoRejection(selectedListing.review_note) ? "The system" : "MAO"}{" "}
+                      {selectedListing.status === "Rejected" ? "rejected" : "flagged"} this listing:
+                    </strong>{" "}
                     {selectedListing.review_note}
                     <span>Edit the listing to fix it — saving sends it back for review.</span>
                   </div>
@@ -517,26 +554,20 @@ function Listings() {
                 <p className="listing-modal-description">{selectedListing.description}</p>
               )}
 
-              {parseDocuments(selectedListing.documents).length > 0 && (
+              <AutoCheckList autoCheck={selectedListing.auto_check} />
+
+              <VhcStatus listing={selectedListing} onUpload={() => setVhcListing(selectedListing)} />
+
+              {normalizeDocuments(selectedListing.documents).length > 0 && (
                 <div className="listing-modal-documents">
                   <h4>Supporting Documents</h4>
 
                   <div className="listing-modal-documents-list">
-                    {parseDocuments(selectedListing.documents).map((docUrl, index) => (
-                      <a
-                        key={index}
-                        href={docUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
+                    {normalizeDocuments(selectedListing.documents).map((doc, index) => (
+                      <button key={`${doc.type}-${index}`} type="button" onClick={() => setOpenDocument(index)}>
                         <FileText size={16} />
-                        {getDocumentLabel(
-                          selectedListing.livestock_type,
-                          selectedListing.category,
-                          index,
-                          parseDocuments(selectedListing.documents).length
-                        )}
-                      </a>
+                        {farmerDocumentLabel(doc.type)}
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -544,6 +575,28 @@ function Listings() {
             </div>
           </div>
         </div>
+      )}
+
+      {selectedListing && openDocument !== null && (
+        <DocumentViewer
+          title={`${selectedListing.livestock_type} listing documents`}
+          owner={JSON.parse(localStorage.getItem("user") || "{}").fullName || "My listing"}
+          documents={normalizeDocuments(selectedListing.documents).map((doc) => ({
+            label: farmerDocumentLabel(doc.type),
+            url: doc.url,
+            issuer: DOCUMENT_TYPES[doc.type].issuer,
+          }))}
+          startIndex={openDocument}
+          details={[
+            { label: "Listing", value: selectedListing.breed || selectedListing.livestock_type },
+            { label: "Location", value: selectedListing.location },
+          ]}
+          onClose={() => setOpenDocument(null)}
+        />
+      )}
+
+      {vhcListing && (
+        <VhcUploadModal listing={vhcListing} onClose={() => setVhcListing(null)} onSaved={handleVhcSaved} />
       )}
     </div>
   );

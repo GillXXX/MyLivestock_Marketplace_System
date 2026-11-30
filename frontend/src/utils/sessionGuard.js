@@ -5,13 +5,15 @@
 // instead of leaving them on a page that only shows "Invalid token" or
 // empty data. Installed once, from index.js.
 
+import { API_URL } from "../config";
+
 // Login, sign-up and sign-out answer 401/403 for their own reasons (wrong
 // password, already signed out); those are handled by their own pages.
 const IGNORED_PATHS = ["/api/auth/"];
 
 let redirecting = false;
 
-const endSession = (reason) => {
+export const endSession = (reason) => {
   if (redirecting) return;
   redirecting = true;
 
@@ -35,8 +37,11 @@ export function installSessionGuard() {
   const originalFetch = window.fetch.bind(window);
 
   window.fetch = async (input, init) => {
-    const response = await originalFetch(input, init);
     const { url, hadToken } = requestInfo(input, init);
+    // Send the session cookie to our own API only, never to third parties
+    // such as the map routing service.
+    const isOwnApi = url.startsWith("/api/") || (API_URL && url.startsWith(`${API_URL}/api/`));
+    const response = await originalFetch(input, isOwnApi ? { ...init, credentials: "include" } : init);
 
     if (!hadToken || !url.includes("/api/") || IGNORED_PATHS.some((path) => url.includes(path))) {
       return response;

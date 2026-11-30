@@ -20,6 +20,7 @@ import NotificationBell from "../components/NotificationBell";
 import AdminStatCard from "../components/AdminStatCard";
 import { API_URL } from "../config";
 import { getProductIcon, formatPrice } from "../utils/productCatalog";
+import { VhcBadge, vhcAlertText } from "../components/VhcStatus";
 import "./FarmerDashboard.css";
 
 const WORKFLOW_STEPS = ["Inquiry", "Negotiation", "Confirmation", "Completed"];
@@ -176,7 +177,13 @@ function FarmerDashboard() {
     : null;
 
   const workflows = dashboardData.workflows || [];
-  const flaggedListings = dashboardData.flaggedListings || [];
+  // Each listing whose VHC needs action gets its own notice; the rejected
+  // ones among them aren't repeated in the general "needs attention" one.
+  const vhcAlerts = dashboardData.vhcAlerts || [];
+  const shownVhcAlerts = vhcAlerts.slice(0, 3);
+  const flaggedListings = (dashboardData.flaggedListings || []).filter(
+    (listing) => !vhcAlerts.some((alert) => alert.id === listing.id)
+  );
   const visibleActivities = showAllActivities
     ? dashboardData.activities
     : dashboardData.activities.slice(0, 5);
@@ -185,7 +192,7 @@ function FarmerDashboard() {
   const verificationStatus = dashboardData.user.verification_status;
   const verMeta = getVerificationMeta(isVerified, verificationStatus);
   const hero = getHeroMessage(dashboardData.stats);
-  const needsAttention = !isVerified || flaggedListings.length > 0;
+  const needsAttention = !isVerified || flaggedListings.length > 0 || vhcAlerts.length > 0;
 
   return (
     <main className="farmer-main">
@@ -237,6 +244,38 @@ function FarmerDashboard() {
               </div>
               <Link to="/profile">
                 Go to Profile <ArrowRight size={14} />
+              </Link>
+            </div>
+          )}
+
+          {shownVhcAlerts.map((listing) => (
+            <div className={`attention-item ${listing.vhc_status === "Missing" ? "warning" : "danger"}`} key={listing.id}>
+              <AlertTriangle size={20} />
+              <div>
+                <strong>
+                  VHC {listing.vhc_status === "Missing" ? "not submitted" : listing.vhc_status.toLowerCase()}:{" "}
+                  {listing.livestock_type}
+                  {listing.breed ? ` (${listing.breed})` : ""}
+                </strong>
+                <p>{vhcAlertText(listing)}</p>
+              </div>
+              <Link to={`/listings?vhc=${listing.id}`}>
+                Upload new VHC <ArrowRight size={14} />
+              </Link>
+            </div>
+          ))}
+
+          {vhcAlerts.length > shownVhcAlerts.length && (
+            <div className="attention-item warning">
+              <AlertTriangle size={20} />
+              <div>
+                <strong>
+                  {vhcAlerts.length - shownVhcAlerts.length} more listing
+                  {vhcAlerts.length - shownVhcAlerts.length === 1 ? " needs" : "s need"} a new VHC
+                </strong>
+              </div>
+              <Link to="/listings">
+                View listings <ArrowRight size={14} />
               </Link>
             </div>
           )}
@@ -448,6 +487,7 @@ function FarmerDashboard() {
                 name={item.livestock_type}
                 detail={`${item.breed ? `${item.breed} • ` : ""}${formatPrice(item.price, item.unit)}`}
                 status={item.status}
+                vhcStatus={item.vhc_status}
                 image={item.image_url}
               />
             ))
@@ -488,7 +528,7 @@ function ActivityItem({ icon: Icon, title, text, time, tone = "green", last }) {
   );
 }
 
-function ListingItem({ type, category, name, detail, status, image }) {
+function ListingItem({ type, category, name, detail, status, vhcStatus, image }) {
   const Icon = getProductIcon(type, category);
   const meta = getListingStatusMeta(status);
 
@@ -506,6 +546,7 @@ function ListingItem({ type, category, name, detail, status, image }) {
         <div>
           <strong>{name}</strong>
           <p>{detail}</p>
+          <VhcBadge status={vhcStatus} />
         </div>
       </div>
 

@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 
 import { useNavigate, useLocation } from "react-router-dom";
-import { exportToCsv } from "../utils/exportCsv";
+import { printTable } from "../utils/printReport";
 import useGoBack from "../utils/useGoBack";
 import AdminStatCard from "../components/AdminStatCard";
 import ProductTypeOptions, { matchesTypeFilter } from "../components/ProductTypeOptions";
@@ -248,14 +248,14 @@ function AdminListings() {
   };
 
   const handleExport = () => {
-    exportToCsv("listings.csv", [
+    printTable("Listing Approval Log", [
       { label: "ID", value: (l) => l.id },
       { label: "Product Type", value: (l) => l.livestock_type },
       { label: "Category", value: (l) => (getCategory(l.livestock_type, l.category) === "product" ? "Farm Product" : "Livestock") },
       { label: "Breed / Variety", value: (l) => l.breed },
       { label: "Farmer", value: (l) => l.farmer_name },
       { label: "Location", value: (l) => l.location },
-      { label: "Price", value: (l) => l.price },
+      { label: "Price", value: (l) => `₱${Number(l.price).toLocaleString()}`, align: "right" },
       { label: "Unit", value: (l) => l.unit || "head" },
       { label: "Status", value: (l) => (l.status === "Available" ? "Approved" : l.status) },
       { label: "Date Posted", value: (l) => new Date(l.created_at).toLocaleDateString() },

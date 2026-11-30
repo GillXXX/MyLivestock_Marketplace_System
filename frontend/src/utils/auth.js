@@ -8,7 +8,10 @@ import { clearAllListingDrafts } from "./listingDraft";
 // can reach a dashboard. Returns false if the role wasn't recognized
 // (nothing to navigate to), so the caller can show a message.
 export const completeAuth = (data, navigate) => {
-  localStorage.setItem("token", data.token);
+  // The real session is an HttpOnly cookie that scripts can't read. This
+  // placeholder is not a credential: it only tells pages someone is signed
+  // in, and the server ignores it.
+  localStorage.setItem("token", "cookie-session");
   localStorage.setItem("user", JSON.stringify(data.user));
 
   if (!data.user.profileCompleted) {
@@ -29,9 +32,9 @@ export const completeAuth = (data, navigate) => {
   return true;
 };
 
-// Signs out: tells the server first (for admin and MAO staff that records
-// the sign-out time and ends the session, so the token stops working), then
-// clears this browser's login.
+// Signs out: tells the server first, which ends the session and clears the
+// cookie (and records the sign-out time for admin and MAO staff), then clears
+// this browser's login.
 export const logout = (navigate) => {
   const token = localStorage.getItem("token");
 

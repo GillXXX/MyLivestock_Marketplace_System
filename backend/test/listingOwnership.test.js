@@ -24,6 +24,7 @@ const respond = (sql, params = []) => {
     const roles = { [OWNER_ID]: "farmer", [OTHER_FARMER_ID]: "farmer", 20: "buyer", 30: "mao_staff" };
     return [[{ role: roles[params[0]], is_active: 1 }]];
   }
+  if (sql.includes("FROM user_sessions")) return [[{ user_id: params[1] }]];
   const owns = Number(params[0]) === LISTING_ID && Number(params[1]) === OWNER_ID;
   if (sql.startsWith("UPDATE livestock_listings SET status = 'Removed'")) {
     return [{ affectedRows: owns ? 1 : 0 }];
@@ -38,7 +39,7 @@ const respond = (sql, params = []) => {
 const call = (method, path, userId) =>
   fetch(`${baseUrl}${path}`, {
     method,
-    headers: { Authorization: `Bearer ${tokenFor({ id: userId })}` },
+    headers: { Cookie: `volt_session=${tokenFor({ id: userId })}` },
   });
 
 before(async () => {

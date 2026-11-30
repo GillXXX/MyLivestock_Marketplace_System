@@ -2,7 +2,7 @@ import { useState } from "react";
 import { X, ShoppingCart, CheckCircle2, Minus, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { API_URL } from "../config";
-import { UNITS, formatQuantity, getListingPlaceholder, getPricePerQuantityUnit } from "../utils/productCatalog";
+import { UNITS, formatQuantity, getListingPlaceholder, isLivestock, getPricePerQuantityUnit } from "../utils/productCatalog";
 import "./BuyNowModal.css";
 
 // Starts a deal at Negotiation — from Buy Now, or from "Proceed to
@@ -207,6 +207,12 @@ function BuyNowModal({ listing, onClose, title: heading = "Buy Now", onStarted }
                   <p className="buynow-estimate-note">
                     Based on ~{parseFloat(listing.weight)} kg per head. The final price
                     depends on the actual weight at pickup.
+                  </p>
+                )}
+
+                {isLivestock(listing.livestock_type, listing.category) && (
+                  <p className="buynow-estimate-note">
+                    Buying to resell? You&apos;re responsible for your own business, buy-and-sell and transport permits.
                   </p>
                 )}
               </>

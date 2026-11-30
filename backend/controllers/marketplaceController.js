@@ -1,4 +1,5 @@
 const db = require("../config/db");
+const { VHC_COLUMNS, withVhc } = require("../utils/vhc");
 const { createNotification } = require("../utils/notify");
 const { getPricePerQuantityUnit } = require("../utils/productCatalog");
 const { farmersWithAgreedDeal, applyFarmLocationPrivacy } = require("../utils/locationPrivacy");
@@ -18,9 +19,11 @@ const getMarketplaceListings = async (req, res) => {
         l.quantity,
         l.health_status,
         l.location,
+        l.fulfillment_options,
         l.description,
         l.image_url,
         l.documents,
+        ${VHC_COLUMNS.map((column) => `l.${column}`).join(", ")},
         l.status,
         l.reviewed_at,
         l.created_at,
@@ -40,7 +43,7 @@ const getMarketplaceListings = async (req, res) => {
     // with that farmer (see utils/locationPrivacy.js).
     const exactFor = await farmersWithAgreedDeal(db, req.user.id);
 
-    res.json({ listings: listings.map((listing) => applyFarmLocationPrivacy(listing, "seller_id", exactFor)) });
+    res.json({ listings: listings.map((listing) => applyFarmLocationPrivacy(withVhc(listing), "seller_id", exactFor)) });
   } catch (error) {
     console.error("Marketplace listings error:", error);
     res.status(500).json({ message: "Server error loading marketplace" });
@@ -65,7 +68,8 @@ const getSellerProfile = async (req, res) => {
 
     const [listings] = await db.query(
       `SELECT id, livestock_type, category, breed, age, weight, price, quantity, unit, health_status, location,
-        description, image_url, documents, status, reviewed_at, created_at
+        fulfillment_options, description, image_url, documents, status, reviewed_at, created_at,
+        ${VHC_COLUMNS.join(", ")}
        FROM livestock_listings
        WHERE farmer_id = ? AND status = 'Available'
        ORDER BY created_at DESC`,
@@ -83,7 +87,7 @@ const getSellerProfile = async (req, res) => {
 
     res.json({
       seller,
-      listings,
+      listings: listings.map((listing) => withVhc(listing)),
     });
   } catch (error) {
     console.error("Seller profile error:", error);

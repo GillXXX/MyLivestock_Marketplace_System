@@ -167,3 +167,8 @@
     justify-content: center;
   }
 }
+
+button.farmer-queue-doc {
+  font-family: inherit;
+  cursor: pointer;
+}

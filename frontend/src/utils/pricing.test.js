@@ -6,7 +6,12 @@ import {
   isValidUnitFor,
 } from "./productCatalog";
 import { computeDealAmount, priceBasis } from "./dealTerms";
-import { getDocumentLabel } from "./livestockDocRequirements";
+import {
+  getDocumentRequirement,
+  documentLabel,
+  normalizeDocuments,
+  getMissingDocuments,
+} from "./livestockDocRequirements";
 
 describe("live-weight pricing", () => {
   const pigs = { unit: "kg_live", price: "180.00", weight: "100" };
@@ -64,10 +69,22 @@ describe("deal amounts", () => {
   });
 });
 
-describe("document labels", () => {
-  test("a live animal's document is its barangay health certificate", () => {
-    expect(getDocumentLabel("Swine")).toBe("Barangay health certificate");
-    expect(getDocumentLabel("Eggs")).toBe("Supporting document");
-    expect(getDocumentLabel("Goat", "livestock", 1, 2)).toBe("Barangay health certificate 2");
+describe("listing documents", () => {
+  test("every live animal needs the veterinary certificate; large animals also need ownership", () => {
+    expect(getDocumentRequirement("Swine").documents).toEqual(["vet_health"]);
+    expect(getDocumentRequirement("Carabao").documents).toEqual(["vet_health", "ownership"]);
+    expect(getDocumentRequirement("Eggs")).toBeNull();
+  });
+
+  test("documents are labelled by their type", () => {
+    expect(documentLabel("vet_health")).toBe("Veterinary health certificate");
+    expect(documentLabel("ownership")).toBe("Certificate of ownership / transfer of large cattle");
+  });
+
+  test("an old listing's plain URL reads as the barangay certificate and leaves the vet certificate missing", () => {
+    const legacy = JSON.stringify(["/uploads/old.pdf"]);
+    expect(normalizeDocuments(legacy)).toEqual([{ type: "barangay_health", url: "/uploads/old.pdf" }]);
+    expect(getMissingDocuments("Goat", "livestock", legacy)).toEqual(["vet_health"]);
+    expect(getMissingDocuments("Cattle", "livestock", [{ type: "vet_health", url: "a" }])).toEqual(["ownership"]);
   });
 });

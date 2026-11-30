@@ -24,7 +24,8 @@ import {
 } from "lucide-react";
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { exportToCsv } from "../utils/exportCsv";
+import { printTable } from "../utils/printReport";
+import { handoverSummary } from "../utils/dealTerms";
 import AdminStatCard from "../components/AdminStatCard";
 import { API_URL } from "../config";
 import {
@@ -48,7 +49,7 @@ const WORKFLOW_STAGES = [
   },
   {
     title: "Negotiation",
-    text: "Delivery, pickup, and other details are discussed",
+    text: "Price, pickup or delivery, and payment are agreed",
     icon: <Handshake size={18} />,
     accent: "green",
     iconColor: "amber",
@@ -295,27 +296,29 @@ function BuyerTransactions() {
     Boolean(item.can_cancel_freely) &&
     (item.workflow_step === "Inquiry" || new Date(item.free_cancel_until) > new Date());
 
-  const transactionCsvColumns = [
+  const transactionPrintColumns = [
     { label: "Transaction ID", value: (t) => `TRX-${String(t.id).padStart(3, "0")}` },
     { label: "Livestock", value: (t) => t.livestock_type },
     { label: "Breed", value: (t) => t.breed || "" },
     { label: "Seller", value: (t) => t.seller_name },
     { label: "Location", value: (t) => t.location },
-    { label: "Amount", value: (t) => t.amount },
+    { label: "Pickup / Delivery", value: handoverSummary },
+    { label: "Amount", value: (t) => `₱${Number(t.amount).toLocaleString()}`, align: "right" },
     { label: "Status", value: (t) => t.status },
     { label: "Workflow Step", value: (t) => t.workflow_step },
     { label: "Date", value: (t) => new Date(t.created_at).toLocaleDateString() },
   ];
 
   const handleExportAll = () => {
-    exportToCsv("my-transactions.csv", transactionCsvColumns, filteredTransactions);
+    printTable("My Transactions", transactionPrintColumns, filteredTransactions, { signatures: false });
   };
 
   const handleDownloadReceipt = (item) => {
-    exportToCsv(
-      `receipt-TRX-${String(item.id).padStart(3, "0")}.csv`,
-      transactionCsvColumns,
-      [item]
+    printTable(
+      `Transaction Receipt TRX-${String(item.id).padStart(3, "0")}`,
+      transactionPrintColumns,
+      [item],
+      { signatures: false }
     );
   };
 

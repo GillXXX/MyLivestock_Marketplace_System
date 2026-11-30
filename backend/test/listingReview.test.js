@@ -22,12 +22,19 @@ const BODY = {
   healthStatus: "Healthy",
   location: "Poblacion",
   description: "",
+  vhcNumber: "VHC-1",
+  vhcVetName: "Dr. Reyes",
+  vhcPrcLicense: "0012345",
+  vhcIssuedOn: "2026-01-05",
+  vhcExpiresOn: "2099-01-05",
 };
 
-const editListing = async ({ previousStatus, defaultListingStatus }) => {
+const VET_CERTIFICATE = JSON.stringify([{ type: "vet_health", url: "/uploads/cert.pdf" }]);
+
+const editListing = async ({ previousStatus, defaultListingStatus, documents = VET_CERTIFICATE }) => {
   db.respond = (sql) => {
     if (sql.includes("FROM livestock_listings WHERE id = ? AND farmer_id = ?")) {
-      return [[{ status: previousStatus, documents: '["/uploads/cert.pdf"]', livestock_type: "Swine", unit: "head", price: 9000, weight: 90, image_url: "" }]];
+      return [[{ status: previousStatus, documents, livestock_type: "Swine", unit: "head", price: 9000, weight: 90, image_url: "", vhc_number: BODY.vhcNumber, vhc_vet_name: BODY.vhcVetName, vhc_prc_license: BODY.vhcPrcLicense, vhc_issued_on: BODY.vhcIssuedOn, vhc_expires_on: BODY.vhcExpiresOn }]];
     }
     if (sql.includes("system_settings")) {
       return [[{ default_listing_status: defaultListingStatus, document_verification: 1 }]];
@@ -68,4 +75,15 @@ test("editing a listing that is waiting for review leaves the review fields alon
   const { update } = await editListing({ previousStatus: "Pending", defaultListingStatus: "Pending Approval" });
   assert.ok(update.params.includes("Pending"));
   assert.doesNotMatch(update.sql, /reviewed_at/);
+});
+
+test("an old listing with only the barangay certificate must add the veterinary certificate when edited", async () => {
+  const { res, update } = await editListing({
+    previousStatus: "Available",
+    defaultListingStatus: "Pending Approval",
+    documents: '["/uploads/old-barangay.pdf"]',
+  });
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.message, /Veterinary Health Certificate \(VHC\)/);
+  assert.equal(update, undefined);
 });

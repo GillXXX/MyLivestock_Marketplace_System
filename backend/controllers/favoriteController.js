@@ -1,4 +1,5 @@
 const db = require("../config/db");
+const { VHC_COLUMNS, withVhc } = require("../utils/vhc");
 
 const getFavorites = async (req, res) => {
   try {
@@ -22,6 +23,7 @@ const getFavorites = async (req, res) => {
         l.description,
         l.image_url,
         l.documents,
+        ${VHC_COLUMNS.map((column) => `l.${column}`).join(", ")},
         l.status,
         l.reviewed_at,
         l.created_at,
@@ -43,7 +45,7 @@ const getFavorites = async (req, res) => {
     );
 
     res.json({
-      favorites,
+      favorites: favorites.map((favorite) => withVhc(favorite)),
       stats: {
         savedListings: favorites.length,
         verifiedSellers: favorites.filter((item) => item.seller_verified).length,

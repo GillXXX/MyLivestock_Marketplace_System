@@ -236,3 +236,87 @@
     padding: 22px 18px;
   }
 }
+
+/* Pickup / delivery choice in the offer form */
+.deal-method {
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.deal-method legend {
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.deal-method-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.deal-modal label.deal-method-option {
+  position: relative;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.deal-method-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.deal-method-option svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.deal-method-option span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.deal-method-option strong {
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.deal-method-option small {
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.deal-modal label.deal-method-option.selected {
+  border-color: var(--primary);
+  background: var(--soft);
+  color: var(--primary);
+}
+
+.deal-modal label.deal-method-option.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.deal-method-option:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.deal-terms-method {
+  font-weight: 700;
+}
+
+.deal-terms-method.delivery {
+  color: #9a6b12;
+}

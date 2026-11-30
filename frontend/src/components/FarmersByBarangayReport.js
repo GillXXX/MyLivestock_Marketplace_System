@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { FileSpreadsheet, MapPin, Users } from "lucide-react";
+import { FileText, MapPin, Users } from "lucide-react";
 import { API_URL } from "../config";
-import { exportToCsv } from "../utils/exportCsv";
+import { printTable } from "../utils/printReport";
 import "./FarmersByBarangayReport.css";
 
 const ALL = "All";
@@ -110,7 +110,7 @@ function FarmersByBarangayReport() {
   };
 
   const handleExport = () => {
-    exportToCsv("farmers-by-barangay.csv", [
+    printTable("Registered Farmers by Barangay", [
       { label: "Farmer", value: (f) => f.full_name },
       { label: "Barangay", value: (f) => barangayOf(f) },
       { label: "Purok", value: (f) => f.purok || "" },
@@ -169,8 +169,8 @@ function FarmersByBarangayReport() {
               </select>
 
               <button type="button" className="barangay-report-export" onClick={handleExport}>
-                <FileSpreadsheet size={16} />
-                Export CSV
+                <FileText size={16} />
+                Export Report
               </button>
             </div>
 

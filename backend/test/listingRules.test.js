@@ -2,7 +2,12 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { computeDealAmount } = require("../utils/dealTerms");
 const { getCategory, isValidUnit, getPricePerQuantityUnit } = require("../utils/productCatalog");
-const { getDocumentRequirement, formatRequirementMessage } = require("../utils/livestockDocRequirements");
+const {
+  getDocumentRequirement,
+  getMissingDocuments,
+  normalizeDocuments,
+  formatRequirementMessage,
+} = require("../utils/livestockDocRequirements");
 
 test("deal amount per head is price times quantity", () => {
   assert.equal(computeDealAmount({ unit: "head", unitPrice: 8500, quantity: 3 }), 25500);
@@ -43,9 +48,35 @@ test("price per head for live weight is price per kg times average weight", () =
   assert.equal(getPricePerQuantityUnit({ unit: "head", price: "8500", weight: "95" }), 8500);
 });
 
-test("live animals need a barangay health certificate; farm products don't", () => {
-  assert.equal(getDocumentRequirement("Cattle").minDocuments, 1);
+test("live animals need a veterinary health certificate; farm products don't", () => {
+  assert.deepEqual(getDocumentRequirement("Goat").documents, ["vet_health"]);
+  assert.deepEqual(getDocumentRequirement("Swine").documents, ["vet_health"]);
   assert.equal(getDocumentRequirement("Eggs"), null);
   assert.equal(getDocumentRequirement("Mushrooms", "product"), null);
-  assert.match(formatRequirementMessage("Goat", "livestock"), /Goat listings require the Barangay health certificate/);
+  assert.match(formatRequirementMessage("Goat", "livestock"), /Goat listings require the Veterinary health certificate/);
+});
+
+test("cattle, carabao and horses also need proof of ownership", () => {
+  assert.deepEqual(getDocumentRequirement("Cattle").documents, ["vet_health", "ownership"]);
+  assert.deepEqual(getDocumentRequirement("Carabao").documents, ["vet_health", "ownership"]);
+  assert.deepEqual(getDocumentRequirement("Horse", "livestock").documents, ["vet_health", "ownership"]);
+  assert.match(formatRequirementMessage("Cattle", "livestock"), /Veterinary health certificate and the Certificate of ownership/);
+});
+
+test("each required document is checked by its type, not by how many files there are", () => {
+  const vet = { type: "vet_health", url: "/uploads/a.pdf" };
+  const ownership = { type: "ownership", url: "/uploads/b.pdf" };
+
+  assert.deepEqual(getMissingDocuments("Cattle", "livestock", [vet]), ["ownership"]);
+  assert.deepEqual(getMissingDocuments("Cattle", "livestock", [vet, ownership]), []);
+  assert.deepEqual(getMissingDocuments("Cattle", "livestock", [vet, { ...vet }]), ["ownership"]);
+  assert.deepEqual(getMissingDocuments("Goat", "livestock", JSON.stringify([vet])), []);
+  assert.deepEqual(getMissingDocuments("Eggs", "product", []), []);
+});
+
+test("an old listing's barangay certificate no longer meets the requirement on its own", () => {
+  const legacy = JSON.stringify(["/uploads/old-barangay.pdf"]);
+  assert.deepEqual(normalizeDocuments(legacy), [{ type: "barangay_health", url: "/uploads/old-barangay.pdf" }]);
+  assert.deepEqual(getMissingDocuments("Goat", "livestock", legacy), ["vet_health"]);
+  assert.deepEqual(normalizeDocuments("not json"), []);
 });

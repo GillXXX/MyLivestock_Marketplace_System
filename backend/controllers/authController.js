@@ -4,6 +4,8 @@ const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const { createNotification } = require("../utils/notify");
 const { sendPasswordResetEmail, sendRegistrationCodeEmail } = require("../utils/mailer");
+const googleAuth = require("../utils/googleAuth");
+const { SESSION_TTL_MS, setSessionCookie, clearSessionCookie } = require("../utils/sessionCookie");
 const {
   isStrongPassword,
   PASSWORD_REQUIREMENTS_MESSAGE,
@@ -42,20 +44,32 @@ const issueSession = async (req, res, user, loginMethod = "password") => {
 
   await db.query("UPDATE users SET last_login_at = NOW() WHERE id = ?", [user.id]);
 
+  // Clear this account's expired rows so the table doesn't grow forever.
+  await db.query("DELETE FROM user_sessions WHERE user_id = ? AND expires_at < NOW()", [user.id]);
+
+  const userSessionId = crypto.randomBytes(32).toString("hex");
+  await db.query("INSERT INTO user_sessions (id, user_id, expires_at) VALUES (?, ?, ?)", [
+    userSessionId,
+    user.id,
+    new Date(Date.now() + SESSION_TTL_MS),
+  ]);
+
   const token = jwt.sign(
     {
       id: user.id,
       email: user.email,
       role: user.role,
+      usid: userSessionId,
       ...(sessionId ? { sid: sessionId } : {}),
     },
     process.env.JWT_SECRET,
     { expiresIn: "7d" }
   );
 
+  setSessionCookie(req, res, token);
+
   res.status(200).json({
     message: "Login successful",
-    token,
     user: {
       id: user.id,
       fullName: user.full_name,
@@ -329,56 +343,44 @@ const login = async (req, res) => {
 
 const googleLogin = async (req, res) => {
   try {
-    const { accessToken, intent } = req.body;
+    const { code, intent } = req.body;
 
-    if (!accessToken) {
-      return res.status(400).json({ message: "Missing Google access token" });
+    if (!code || typeof code !== "string") {
+      return res.status(400).json({ message: "Missing Google sign-in code" });
     }
 
     if (intent !== "login" && intent !== "register") {
       return res.status(400).json({ message: "Missing or invalid intent" });
     }
 
-    const tokenInfoRes = await fetch(
-      `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`
-    );
-    const tokenInfo = await tokenInfoRes.json();
+    // GOOGLE_CLIENT_ID (backend) must be the same client as
+    // REACT_APP_GOOGLE_CLIENT_ID (frontend build), or every sign-in fails here.
+    const profile = await googleAuth.verifyGoogleCode(code);
 
-    if (!tokenInfoRes.ok) {
-      console.error("Google token check failed:", tokenInfo);
+    if (!profile?.sub) {
       return res.status(401).json({ message: "Google sign-in expired or was rejected. Please try again." });
     }
 
-    // GOOGLE_CLIENT_ID (backend) must be the same client as
-    // REACT_APP_GOOGLE_CLIENT_ID (frontend build), or every token fails here.
-    if (!tokenInfo.aud || tokenInfo.aud !== process.env.GOOGLE_CLIENT_ID) {
-      console.error(
-        `Google token is for client ${tokenInfo.aud}, but GOOGLE_CLIENT_ID is ${process.env.GOOGLE_CLIENT_ID || "(not set)"}`
-      );
-      return res.status(401).json({ message: "Invalid Google token" });
-    }
-
-    const profileRes = await fetch(
-      "https://www.googleapis.com/oauth2/v3/userinfo",
-      { headers: { Authorization: `Bearer ${accessToken}` } }
-    );
-    const profile = await profileRes.json();
-
     if (!profile.email) {
-      console.error("Google profile has no email:", profileRes.status, profile);
-      return res.status(400).json({
-        message: "Could not get an email from Google.",
-      });
+      return res.status(400).json({ message: "Could not get an email from Google." });
     }
 
-    if (profile.email_verified === false) {
+    if (profile.email_verified !== true) {
       return res.status(400).json({ message: "Your Google email is not verified." });
     }
 
-    const [users] = await db.query(
-      "SELECT * FROM users WHERE email = ?",
-      [profile.email]
-    );
+    // sub is Google's permanent ID. Email is only the fallback for accounts
+    // that haven't been linked to a Google identity yet.
+    let [users] = await db.query("SELECT * FROM users WHERE google_sub = ?", [profile.sub]);
+
+    if (users.length === 0) {
+      [users] = await db.query("SELECT * FROM users WHERE email = ?", [profile.email]);
+
+      // This email's account belongs to a different Google identity.
+      if (users[0]?.google_sub) {
+        return res.status(409).json({ message: "This email is linked to a different Google account." });
+      }
+    }
 
     const user = users[0];
 
@@ -388,6 +390,15 @@ const googleLogin = async (req, res) => {
           message: "Your account has been deactivated. Contact the MAO administrator.",
         });
       }
+
+      const picture = profile.picture || null;
+      await db.query(
+        `UPDATE users
+         SET google_sub = ?, picture_url = ?,
+             profile_image = COALESCE(NULLIF(profile_image, ''), ?)
+         WHERE id = ?`,
+        [profile.sub, picture, picture && picture.length <= 255 ? picture : null, user.id]
+      );
 
       return await issueSession(req, res, user, "google");
     }
@@ -404,7 +415,13 @@ const googleLogin = async (req, res) => {
     // The short-lived signup token carries the Google-confirmed email to
     // completeGoogleSignup, so it can't be swapped for another address.
     const signupToken = jwt.sign(
-      { purpose: GOOGLE_SIGNUP_PURPOSE, email: profile.email, name: profile.name || "" },
+      {
+        purpose: GOOGLE_SIGNUP_PURPOSE,
+        sub: profile.sub,
+        email: profile.email,
+        name: profile.name || "",
+        picture: profile.picture || null,
+      },
       process.env.JWT_SECRET,
       { expiresIn: "15m" }
     );
@@ -463,22 +480,35 @@ const completeGoogleSignup = async (req, res) => {
       signup = null;
     }
 
-    if (!signup || signup.purpose !== GOOGLE_SIGNUP_PURPOSE || !signup.email) {
+    if (!signup || signup.purpose !== GOOGLE_SIGNUP_PURPOSE || !signup.email || !signup.sub) {
       return res.status(401).json({ message: "Your Google sign-up expired. Please continue with Google again." });
     }
 
-    const [existingUser] = await db.query("SELECT id FROM users WHERE email = ?", [signup.email]);
+    const [existingUser] = await db.query(
+      "SELECT id FROM users WHERE email = ? OR google_sub = ?",
+      [signup.email, signup.sub]
+    );
 
     if (existingUser.length > 0) {
       return res.status(409).json({ message: "Email already registered. Please sign in instead." });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
+    const picture = signup.picture || null;
 
     const [result] = await db.query(
-      `INSERT INTO users (full_name, email, phone, location, role, password, profile_completed, privacy_consented_at)
-       VALUES (?, ?, ?, '', ?, ?, 1, NOW())`,
-      [fullName.trim(), signup.email, phone.trim(), role, hashedPassword]
+      `INSERT INTO users (full_name, email, phone, location, role, password, profile_completed, privacy_consented_at, google_sub, picture_url, profile_image)
+       VALUES (?, ?, ?, '', ?, ?, 1, NOW(), ?, ?, ?)`,
+      [
+        fullName.trim(),
+        signup.email,
+        phone.trim(),
+        role,
+        hashedPassword,
+        signup.sub,
+        picture,
+        picture && picture.length <= 255 ? picture : null,
+      ]
     );
 
     // A manual sign-up for the same email may have been started earlier.
@@ -580,6 +610,9 @@ const resetPassword = async (req, res) => {
       [hashedPassword, users[0].id]
     );
 
+    // Anyone already signed in with the old password is signed out.
+    await db.query("DELETE FROM user_sessions WHERE user_id = ?", [users[0].id]);
+
     res.json({ message: "Password reset successfully. You can now log in." });
   } catch (error) {
     console.error("Reset password error:", error);
@@ -587,11 +620,13 @@ const resetPassword = async (req, res) => {
   }
 };
 
-// Ends this sign-in on the server: for admin / MAO staff it records the
-// sign-out time and makes the token unusable (protect checks the session).
-// Other accounts have no server-side session, so there's nothing to end.
+// Ends this sign-in on the server and clears the cookie. For admin / MAO
+// staff it also records the sign-out time.
 const logout = async (req, res) => {
   try {
+    await db.query("DELETE FROM user_sessions WHERE id = ? AND user_id = ?", [req.user.usid, req.user.id]);
+    clearSessionCookie(req, res);
+
     if (req.user.sid) {
       await db.query(
         "UPDATE staff_sessions SET logged_out_at = NOW() WHERE id = ? AND user_id = ? AND logged_out_at IS NULL",

@@ -239,7 +239,7 @@
   gap: 8px;
 }
 
-.details-modal-documents a {
+.details-modal-documents button {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -254,7 +254,7 @@
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.details-modal-documents a:hover {
+.details-modal-documents button:hover {
   background: var(--soft);
   border-color: var(--accent);
 }
@@ -421,4 +421,10 @@
     flex: 1;
     justify-content: center;
   }
+}
+
+.details-modal-documents button {
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }

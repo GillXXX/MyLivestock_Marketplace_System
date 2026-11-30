@@ -13,6 +13,7 @@ import {
   Sparkles,
   PackageSearch,
 } from "lucide-react";
+import FulfillmentBadge from "../components/FulfillmentBadge";
 
 import { useNavigate } from "react-router-dom";
 import ListingDetailsModal from "../components/ListingDetailsModal";
@@ -511,6 +512,7 @@ function Marketplace() {
                             {formatDistance(getDistanceKm(item))}
                           </span>
                         )}
+                        <FulfillmentBadge options={item.fulfillment_options} />
                       </div>
                     </div>
 

@@ -1,46 +1,105 @@
-// Supporting document requirements, matching the capstone manuscript's
-// "Trading Process Per Livestock Type" section: every live animal listing
-// needs the barangay health certificate for MAO review. Backyard farm
-// products (eggs, fruits, vegetables, ...) have no required document.
-// "single" means exactly the one listed document is required; "either"
-// means one of the listed documents is enough; "both" means the farmer
-// must attach documents covering both. Since uploaded documents aren't
-// individually tagged by type, minDocuments is enforced as a count.
+// Supporting documents a live-animal listing needs for MAO review.
+//
+// Every live animal needs a Veterinary Health Certificate from the
+// Municipal or Provincial Veterinarian. Large animals (cattle, carabao,
+// horses) also need proof of ownership: the Certificate of Ownership /
+// Transfer of Large Cattle (CTLC) from the Municipal Treasurer. Backyard
+// farm products (eggs, fruits, vegetables, ...) need no document.
+//
+// Each document is stored with its type: [{ type: "vet_health", url }, ...].
+// Listings posted before this kept plain URLs holding one barangay health
+// certificate; those read back as type "barangay_health".
+//
 // Mirrors backend/utils/livestockDocRequirements.js — keep both in sync.
 import { getCategory } from "./productCatalog";
 
-export const LIVESTOCK_DOCUMENT_REQUIREMENT = {
-  logic: "single",
-  minDocuments: 1,
-  documents: ["Barangay health certificate"],
+export const DOCUMENT_TYPES = {
+  vet_health: {
+    label: "Veterinary health certificate",
+    issuer: "Municipal or Provincial Veterinarian",
+    hint: "Shows the animal was examined and is free from disease.",
+  },
+  ownership: {
+    label: "Certificate of ownership / transfer of large cattle",
+    issuer: "Municipal Treasurer's Office (CTLC)",
+    hint: "Proves the animal is yours to sell. Required for cattle, carabao and horses.",
+  },
+  supporting: {
+    label: "Supporting document",
+    issuer: "Any permit or certificate",
+    hint: "Optional for farm products.",
+  },
+  barangay_health: {
+    label: "Barangay health certificate",
+    issuer: "Barangay",
+    hint: "Accepted on older listings only.",
+    legacy: true,
+  },
 };
 
+const LARGE_ANIMALS = ["cattle", "carabao", "horse"];
+
+export const isLargeAnimal = (type) => LARGE_ANIMALS.includes(String(type || "").trim().toLowerCase());
+
+// The document types a listing must have, in upload order, or null when
+// none is required.
 export function getDocumentRequirement(type, category) {
-  return getCategory(type, category) === "livestock" ? LIVESTOCK_DOCUMENT_REQUIREMENT : null;
+  if (getCategory(type, category) !== "livestock") return null;
+  return { documents: isLargeAnimal(type) ? ["vet_health", "ownership"] : ["vet_health"] };
 }
 
-export function formatRequirementMessage(type, category) {
-  const req = getDocumentRequirement(type, category);
-  if (!req) return null;
-
-  if (req.logic === "single") {
-    return `Requires the ${req.documents[0]} (1 document minimum).`;
+// A listing's stored documents as [{ type, url }], whatever form they were
+// saved in.
+export function normalizeDocuments(stored) {
+  let list = stored;
+  if (typeof stored === "string") {
+    try {
+      list = JSON.parse(stored);
+    } catch {
+      return [];
+    }
   }
+  if (!Array.isArray(list)) return [];
 
-  const joiner = req.logic === "both" ? " and " : " or ";
-  const lead = req.logic === "both" ? "Requires both" : "Requires at least one of";
-
-  return `${lead} ${req.documents.join(joiner)} (${req.minDocuments} document${
-    req.minDocuments > 1 ? "s" : ""
-  } minimum).`;
+  return list
+    .map((entry) => {
+      if (typeof entry === "string") return { type: "barangay_health", url: entry };
+      if (entry && typeof entry.url === "string" && DOCUMENT_TYPES[entry.type]) {
+        return { type: entry.type, url: entry.url };
+      }
+      return null;
+    })
+    .filter(Boolean);
 }
 
-// What to call a listing's attached document: a listing takes one, and
-// for a live animal that one is the barangay health certificate. Older
-// listings may still have several, so they get numbered.
-export function getDocumentLabel(type, category, index = 0, total = 1) {
-  const label = getDocumentRequirement(type, category)
-    ? LIVESTOCK_DOCUMENT_REQUIREMENT.documents[0]
-    : "Supporting document";
-  return total > 1 ? `${label} ${index + 1}` : label;
+// Required document types the listing doesn't have yet.
+export function getMissingDocuments(type, category, documents) {
+  const requirement = getDocumentRequirement(type, category);
+  if (!requirement) return [];
+  const have = new Set(normalizeDocuments(documents).map((d) => d.type));
+  return requirement.documents.filter((key) => !have.has(key));
+}
+
+export const documentLabel = (key) =>
+  DOCUMENT_TYPES[key] ? DOCUMENT_TYPES[key].label : "Supporting document";
+
+// "Requires the Veterinary health certificate." /
+// "Requires the Veterinary health certificate and the Certificate of ...".
+export function formatRequirementMessage(type, category, missing) {
+  const requirement = getDocumentRequirement(type, category);
+  if (!requirement) return null;
+  const keys = missing && missing.length ? missing : requirement.documents;
+  const names = keys.map((key) => `the ${documentLabel(key)}`);
+  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
+  return `Requires ${list}.`;
+}
+
+// Short name of what a listing type needs, for tables:
+// "Veterinary health certificate" or "Veterinary health certificate + ownership".
+export function describeRequirement(type, category) {
+  const requirement = getDocumentRequirement(type, category);
+  if (!requirement) return null;
+  return requirement.documents.length > 1
+    ? `${documentLabel("vet_health")} + proof of ownership`
+    : documentLabel("vet_health");
 }

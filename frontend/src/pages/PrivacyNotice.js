@@ -52,15 +52,16 @@ function PrivacyNotice() {
           </li>
           <li>
             <strong>Farmer verification documents:</strong> a valid government ID and a barangay
-            certificate, submitted to verify your account.
+            certificate, submitted to verify your account, with your
+            RSBSA number if you give it.
           </li>
           <li>
-            <strong>Listings:</strong> photos, prices, animal details, and the barangay health certificate
+            <strong>Listings:</strong> photos, prices, animal details, the veterinary health certificate with its number, dates, and the veterinarian's name and PRC license number and, for cattle and carabao, the certificate of ownership / transfer
             attached to each livestock listing.
           </li>
           <li>
             <strong>Messages and deals:</strong> chat messages and attachments, offers, agreed prices,
-            pickup dates and places, payment method, and weights recorded at pickup.
+            whether the sale is picked up or delivered, pickup or delivery dates and places (including a delivery address), any delivery fee, payment method, and weights recorded at pickup or delivery.
           </li>
           <li>
             <strong>MAO and admin staff:</strong> sign-in and sign-out times and the IP address used, for
@@ -79,6 +80,14 @@ function PrivacyNotice() {
             To let MAO verify that farmers are real residents of Veruela and that livestock listings have a
             valid health certificate.
           </li>
+          <li>
+            To check submitted documents automatically on our own server: whether the same file or certificate
+            number was already used, whether the veterinarian is on MAO's list, and whether the text in the document
+            matches what you gave. For this we keep a digital fingerprint of each file; the text we read isn't
+            kept. Documents that pass every check are approved automatically. A clear problem rejects the
+            submission with a reason; you can then ask MAO staff to review it by submitting it again unchanged.
+            MAO staff handle everything else and can review any automatic decision.
+          </li>
           <li>To show listings to buyers and let buyers and farmers negotiate and complete deals.</li>
           <li>
             To let MAO monitor livestock trading and prepare reports, such as the number of farmers in each
@@ -91,7 +100,7 @@ function PrivacyNotice() {
           <li>
             <strong>Buyers</strong> see a farmer's name, profile photo, verification status, purok and
             barangay, an approximate farm location on the map (within about 500 m), description, and
-            listings, including each listing's health certificate. The exact farm pin and sitio or street
+            listings, including each listing's health certificate and its details. The exact farm pin and sitio or street
             are shown only to a buyer who has agreed on a deal with the farmer, for pickup. A farmer's
             phone number and email are not shown on listings or seller profiles.
           </li>

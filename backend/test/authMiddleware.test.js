@@ -14,7 +14,7 @@ const run = async (middleware, req) => {
   return { res, nextCalled };
 };
 
-const withToken = (token) => ({ headers: { authorization: `Bearer ${token}` } });
+const withToken = (token) => ({ headers: { cookie: `other=1; volt_session=${token}` } });
 
 beforeEach(() => db.reset());
 
@@ -73,6 +73,20 @@ test("lets a staff token with an open session through", async () => {
     sql.includes("staff_sessions") ? [[{ logged_out_at: null }]] : [[{ role: "mao_staff", is_active: 1 }]];
   const { nextCalled } = await run(protect, withToken(tokenFor({ id: 3, role: "mao_staff", sid: 77 })));
   assert.equal(nextCalled, true);
+});
+
+test("ignores a valid token sent as a Bearer header", async () => {
+  const token = tokenFor({ id: 9, role: "farmer" });
+  const { res, nextCalled } = await run(protect, { headers: { authorization: `Bearer ${token}` } });
+  assert.equal(res.statusCode, 401);
+  assert.equal(nextCalled, false);
+});
+
+test("rejects a cookie whose session was ended by signing out", async () => {
+  db.respond = (sql) => (sql.includes("user_sessions") ? [[]] : [[{ role: "farmer", is_active: 1 }]]);
+  const { res, nextCalled } = await run(protect, withToken(tokenFor({ id: 9, role: "farmer" })));
+  assert.equal(res.statusCode, 401);
+  assert.equal(nextCalled, false);
 });
 
 test("requireRole only lets the listed roles through", async () => {

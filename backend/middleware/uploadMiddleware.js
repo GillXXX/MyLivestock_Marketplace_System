@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const multer = require("multer");
 const { PRIVATE_UPLOAD_DIR } = require("../utils/privateFiles");
+const { VHC_LABEL, VHC_MIME_TYPES } = require("../utils/vhc");
 
 const MAX_FILE_SIZE_BYTES = 8 * 1024 * 1024; // 8MB per file
 const MAX_ATTACHMENT_SIZE_BYTES = 25 * 1024 * 1024; // 25MB for chat image/video attachments
@@ -23,6 +24,14 @@ const fileFilter = (req, file, cb) => {
   if (CHAT_ATTACHMENT_FIELDS.has(file.fieldname)) {
     allowedTypes = CHAT_ATTACHMENT_MIME_TYPES;
     kind = "an image (JPG, PNG, WEBP, GIF) or video (MP4, WEBM, MOV)";
+  } else if (file.fieldname === "doc_vet_health") {
+    // A listing's VHC. Its 5MB limit is checked by validateVhcFile.
+    if (!VHC_MIME_TYPES.includes(file.mimetype)) {
+      cb(new Error(`The ${VHC_LABEL} must be a JPG, PNG, or PDF file`));
+      return;
+    }
+    cb(null, true);
+    return;
   } else if (IMAGE_ONLY_FIELDS.has(file.fieldname)) {
     allowedTypes = IMAGE_MIME_TYPES;
     kind = "an image (JPG, PNG, WEBP, or GIF)";

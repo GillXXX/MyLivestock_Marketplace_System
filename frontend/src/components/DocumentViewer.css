@@ -1,0 +1,448 @@
+/* Rendered on <body>, outside the pages that define the theme variables, so
+   the VOLT green / gold / cream are set here. */
+.docviewer-overlay {
+  --dv-green: #0f3d2e;
+  --dv-gold: #d7a24d;
+  --dv-cream: #f8f5ec;
+  --dv-line: #e8e2d4;
+  --dv-muted: #667085;
+
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(7, 31, 22, 0.7);
+}
+
+.docviewer {
+  display: flex;
+  flex-direction: column;
+  width: min(1120px, 100%);
+  height: min(820px, 100%);
+  overflow: hidden;
+  border-radius: 22px;
+  background: #fff;
+  color: #111827;
+  box-shadow: 0 30px 80px rgba(7, 31, 22, 0.45);
+  outline: none;
+}
+
+.docviewer button,
+.docviewer a {
+  font: inherit;
+}
+
+.docviewer button:focus-visible,
+.docviewer a:focus-visible {
+  outline: 2px solid var(--dv-gold);
+  outline-offset: 2px;
+}
+
+.docviewer-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 3px solid var(--dv-gold);
+  background: var(--dv-green);
+  color: #fff;
+}
+
+.docviewer-header img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+.docviewer-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.docviewer-heading span {
+  color: #f0d7a8;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.docviewer-heading h2 {
+  margin: 1px 0 0;
+  color: #fff;
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.docviewer-icon-btn {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+}
+
+.docviewer-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.docviewer-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  min-height: 0;
+}
+
+.docviewer-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--dv-cream);
+}
+
+.docviewer-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 18px;
+}
+
+.docviewer-stage iframe {
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--dv-line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.docviewer-scroll {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+}
+
+.docviewer-scroll img {
+  display: block;
+  margin: 0 auto;
+  object-fit: contain;
+  transition: transform 0.2s ease;
+}
+
+.docviewer-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #9a6b12;
+  text-align: center;
+}
+
+.docviewer-error strong {
+  margin-top: 10px;
+  color: #111827;
+}
+
+.docviewer-error p {
+  max-width: 340px;
+  margin: 6px 0 0;
+  color: var(--dv-muted);
+  font-size: 14px;
+}
+
+.docviewer-nav {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--dv-line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--dv-green);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.docviewer-nav.prev {
+  left: 26px;
+}
+
+.docviewer-nav.next {
+  right: 26px;
+}
+
+.docviewer-toolbar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  padding: 8px 18px;
+  border-top: 1px solid var(--dv-line);
+  background: #fff;
+  color: var(--dv-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.docviewer-toolbar div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.docviewer-toolbar output {
+  min-width: 44px;
+  text-align: center;
+}
+
+.docviewer-toolbar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--dv-line);
+  border-radius: 10px;
+  background: var(--dv-cream);
+  color: var(--dv-green);
+  cursor: pointer;
+}
+
+.docviewer-toolbar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.docviewer-side {
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  overflow-y: auto;
+  border-left: 1px solid var(--dv-line);
+}
+
+.docviewer-owner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.docviewer-owner > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.docviewer-avatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--dv-green);
+  color: #f0d7a8;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.docviewer-status {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #fdf3e1;
+  color: #8a5a00;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.docviewer-status.approved {
+  background: #e4f3ea;
+  color: #14613f;
+}
+
+.docviewer-status.rejected {
+  background: #ffe5e5;
+  color: #b42318;
+}
+
+.docviewer-details {
+  margin: 18px 0 0;
+}
+
+.docviewer-details > div {
+  padding: 8px 0;
+  border-top: 1px solid var(--dv-line);
+}
+
+.docviewer-details dt {
+  color: var(--dv-muted);
+  font-size: 12px;
+}
+
+.docviewer-details dd {
+  margin: 1px 0 0;
+  font-size: 14px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.docviewer-note {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff4e0;
+  color: #8a5a00;
+  font-size: 13px;
+}
+
+.docviewer-note svg {
+  flex-shrink: 0;
+}
+
+.docviewer-side h3 {
+  margin: 16px 0 8px;
+  color: var(--dv-green);
+  font-size: 14px;
+}
+
+.docviewer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.docviewer-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--dv-line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--dv-green);
+  text-align: left;
+  cursor: pointer;
+}
+
+.docviewer-list button[aria-current="true"] {
+  border-color: var(--dv-green);
+  background: var(--dv-cream);
+}
+
+.docviewer-list svg {
+  flex-shrink: 0;
+}
+
+.docviewer-list span {
+  display: flex;
+  flex-direction: column;
+}
+
+.docviewer-list strong {
+  font-size: 13px;
+}
+
+.docviewer-list small {
+  color: var(--dv-muted);
+  font-size: 12px;
+}
+
+.docviewer-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 18px;
+}
+
+.docviewer-actions button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  border: 1.5px solid var(--dv-green);
+  border-radius: 12px;
+  background: var(--dv-green);
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.docviewer-actions button.danger {
+  border-color: #b42318;
+  background: #fff;
+  color: #b42318;
+}
+
+@media (max-width: 800px) {
+  .docviewer-overlay {
+    padding: 0;
+  }
+
+  .docviewer {
+    height: 100%;
+    border-radius: 0;
+  }
+
+  .docviewer-body {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .docviewer-main {
+    flex: 0 0 62%;
+  }
+
+  .docviewer-stage {
+    padding: 10px;
+  }
+
+  .docviewer-side {
+    flex: 1 0 auto;
+    overflow: visible;
+    border-top: 1px solid var(--dv-line);
+    border-left: 0;
+  }
+
+  .docviewer-nav.prev {
+    left: 14px;
+  }
+
+  .docviewer-nav.next {
+    right: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .docviewer-scroll img {
+    transition: none;
+  }
+}
