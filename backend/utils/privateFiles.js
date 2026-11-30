@@ -57,7 +57,31 @@ const withSignedUrls = (verificationDocument) => {
   }
 };
 
+// A listing document as stored: the unsigned private link, which opens
+// nothing until withSignedDocuments signs it for a signed-in viewer.
+const privateFileUrl = (filename) => `/private-files/${filename}`;
+
+// livestock_listings.documents with a fresh link for every private file.
+// Older documents with a public URL are passed through unchanged.
+const withSignedDocuments = (documents) => {
+  if (!documents) return documents;
+  try {
+    const list = typeof documents === "string" ? JSON.parse(documents) : documents;
+    if (!Array.isArray(list)) return documents;
+    return JSON.stringify(
+      list.map((doc) => {
+        const name = /^\/private-files\/([^/?#]+)$/.exec(doc?.url || "")?.[1];
+        return name && PRIVATE_FILENAME.test(name) ? { ...doc, url: signedFileUrl(name) } : doc;
+      })
+    );
+  } catch (error) {
+    return documents;
+  }
+};
+
 module.exports = {
+  privateFileUrl,
+  withSignedDocuments,
   PRIVATE_UPLOAD_DIR,
   PRIVATE_FILENAME,
   isValidSignedRequest,

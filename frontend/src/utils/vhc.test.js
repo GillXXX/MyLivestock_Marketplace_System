@@ -8,6 +8,7 @@ const VHC = {
   vhcNumber: "VHC-1",
   vhcVetName: "Dr. Reyes",
   vhcPrcLicense: "0012345",
+  vhcHeadCount: "5",
   vhcIssuedOn: "2026-01-05",
   vhcExpiresOn: "2099-01-05",
 };
@@ -16,6 +17,7 @@ const LABELS = {
   vhcVetName: /veterinarian name/,
   vhcPrcLicense: /PRC license/,
   vhcIssuedOn: /Date issued/,
+  vhcHeadCount: /Number of animals/,
   vhcExpiresOn: /Expiry date/,
 };
 const file = (type, size = 10) => {

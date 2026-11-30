@@ -1,5 +1,5 @@
 const db = require("../config/db");
-const { VHC_COLUMNS, withVhc } = require("../utils/vhc");
+const { VHC_LABEL, VHC_COLUMNS, isVhcExpired, withVhc } = require("../utils/vhc");
 const { createNotification } = require("../utils/notify");
 const { getPricePerQuantityUnit } = require("../utils/productCatalog");
 const { farmersWithAgreedDeal, applyFarmLocationPrivacy } = require("../utils/locationPrivacy");
@@ -26,6 +26,7 @@ const getMarketplaceListings = async (req, res) => {
         ${VHC_COLUMNS.map((column) => `l.${column}`).join(", ")},
         l.status,
         l.reviewed_at,
+        l.auto_approved_at,
         l.created_at,
         u.id AS seller_id,
         u.full_name AS seller_name,
@@ -68,7 +69,7 @@ const getSellerProfile = async (req, res) => {
 
     const [listings] = await db.query(
       `SELECT id, livestock_type, category, breed, age, weight, price, quantity, unit, health_status, location,
-        fulfillment_options, description, image_url, documents, status, reviewed_at, created_at,
+        fulfillment_options, description, image_url, documents, status, reviewed_at, auto_approved_at, created_at,
         ${VHC_COLUMNS.join(", ")}
        FROM livestock_listings
        WHERE farmer_id = ? AND status = 'Available'
@@ -188,7 +189,7 @@ const createTransaction = async (req, res) => {
     }
 
     const [listingRows] = await db.query(
-      "SELECT id, farmer_id, livestock_type, price, quantity, unit, weight, status FROM livestock_listings WHERE id = ?",
+      "SELECT id, farmer_id, livestock_type, price, quantity, unit, weight, status, vhc_expires_on FROM livestock_listings WHERE id = ?",
       [listingId]
     );
 
@@ -204,6 +205,12 @@ const createTransaction = async (req, res) => {
 
     if (listing.status !== "Available") {
       return res.status(400).json({ message: "This listing is no longer available" });
+    }
+
+    if (isVhcExpired(listing)) {
+      return res.status(409).json({
+        message: `This listing's ${VHC_LABEL} has expired. Ask the seller to upload a new one before you buy.`,
+      });
     }
 
     // One open deal per buyer per listing — the price and quantity are

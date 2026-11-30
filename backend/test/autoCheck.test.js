@@ -44,13 +44,16 @@ const LISTING = {
   vhc_number: "VHC-1",
   vhc_vet_name: "Dr. Ana M. Reyes",
   vhc_prc_license: "0012345",
+  quantity: 2,
+  vhc_head_count: 5,
   vhc_issued_on: "2026-01-05",
   vhc_expires_on: "2099-01-05",
 };
 
-const runListing = async ({ numbers = [], files = [], vets = [], prints, listing = LISTING }) => {
+const runListing = async ({ numbers = [], files = [], vets = [], prints, listing = LISTING, sold = 0 }) => {
   db.reset();
   db.respond = (sql) => {
+    if (sql.includes("FROM transactions")) return [[{ count: sold }]];
     if (sql.includes("FROM veterinarians")) return [vets];
     if (sql.includes("REGEXP_REPLACE")) return [numbers];
     if (sql.includes("f.sha256")) return [files];
@@ -174,7 +177,7 @@ test("a listing the system rejected is never published by just saving it", async
   const body = {
     livestockType: "Goat", category: "livestock", unit: "head", breed: "Boer", age: "1", weight: "30", price: "5000",
     quantity: "1", healthStatus: "Healthy", location: "Poblacion", vhcNumber: "VHC-1", vhcVetName: LISTING.vhc_vet_name,
-    vhcPrcLicense: "0012345", vhcIssuedOn: "2026-01-05", vhcExpiresOn: "2099-01-05",
+    vhcPrcLicense: "0012345", vhcHeadCount: "5", vhcIssuedOn: "2026-01-05", vhcExpiresOn: "2099-01-05",
   };
   const res = fakeRes();
   await updateListing({ user: { id: 10 }, params: { id: "500" }, body, files: {}, protocol: "http", get: () => "x" }, res);
@@ -212,10 +215,11 @@ test("a veterinarian needs a full name and a numeric license", async () => {
 });
 
 const USER = { full_name: "Juan P. Dela Cruz", barangay: "Poblacion", verification_document: "[]" };
-const ID_TEXT = { status: "read", text: "REPUBLIKA NG PILIPINAS\nDELA CRUZ, JUAN" };
+const ID_TEXT = { status: "read", text: "REPUBLIKA NG PILIPINAS\n1234-5678-9012-3456\nDELA CRUZ, JUAN" };
+const isoDay = (days) => new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
 const CERT_TEXT = {
   status: "read",
-  text: "Barangay Poblacion, Veruela\nBARANGAY CERTIFICATION\nThis certifies that JUAN P. DELA CRUZ is a resident",
+  text: "Barangay Poblacion, Veruela\nBARANGAY CERTIFICATION\nThis certifies that JUAN P. DELA CRUZ is a resident\nIssued " + isoDay(10),
 };
 
 test("an account whose ID and certificate match everything is approved", async () => {
@@ -229,6 +233,9 @@ test("an account isn't approved when anything differs, or MAO or a copy was invo
     [{ ...ID_TEXT, text: "DELA CRUZ, JUAN" }, CERT_TEXT, {}],
     [ID_TEXT, { ...CERT_TEXT, text: CERT_TEXT.text.replace("Poblacion", "Binongan") }, {}],
     [ID_TEXT, { status: "unavailable" }, {}],
+    [ID_TEXT, { ...CERT_TEXT, text: CERT_TEXT.text.replace(isoDay(10), isoDay(250)) }, {}],
+    [{ ...ID_TEXT, text: ID_TEXT.text + "\nExpiry date 2020-01-01" }, CERT_TEXT, {}],
+    [{ ...ID_TEXT, text: ID_TEXT.text.replace(/\d/g, "") }, CERT_TEXT, {}],
     [ID_TEXT, CERT_TEXT, { verification_reviewed_by: 1 }],
     [ID_TEXT, CERT_TEXT, { auto_check: JSON.stringify({ result: "failed", suspicious: true, checks: [] }) }],
   ];
@@ -247,11 +254,26 @@ test("a photo that can't be read is sent back for a clearer one", async () => {
   assert.match(await runAccount({ user: USER }), /clear, well-lit photo/);
 });
 
+test("the same ID photographed again by another account is rejected", async () => {
+  reads = { id: ID_TEXT, cert: CERT_TEXT };
+  db.reset();
+  db.respond = (sql) => {
+    if (sql.includes("'id_number' AND f.user_id")) return [[{ user_id: 20, verification_status: "Approved" }]];
+    if (sql.includes("FROM users")) return [[USER]];
+    if (sql.trim().startsWith("SELECT")) return [[]];
+    return [{ affectedRows: 1 }];
+  };
+  const outcome = await autoCheckAccount(10, { governmentId: file("id"), barangayCertificate: file("cert") });
+  assert.match(outcome.rejected, /already submitted by another account/);
+  // Only a hash of the number is stored.
+  assert.doesNotMatch(JSON.stringify(db.queries), /1234567890123456|1234-5678/);
+});
+
 const VHC_TEXT =
-  "VETERINARY HEALTH CERTIFICATE No. VHC-2026-001\nOwner: Juan Dela Cruz  Species: Goat\n" +
+  "VETERINARY HEALTH CERTIFICATE No. VHC-2026-001\nOwner: Juan Dela Cruz  Species: Goat  Heads: 5\n" +
   "Issued: January 5, 2026  Valid until: 01/05/2099\nDr. Ana M. Reyes, DVM  PRC No. 0012345";
 
-const approveListing = async (change = {}, text = VHC_TEXT, vets = [{ full_name: "Ana Reyes", is_active: 1 }]) => {
+const approveListing = async (change = {}, text = VHC_TEXT, vets = [{ full_name: "Ana Reyes", is_active: 1 }], sold = 0) => {
   const name = "upload-1-test.png";
   const cwd = process.cwd();
   fs.mkdirSync(path.join(dir, "uploads"), { recursive: true });
@@ -261,7 +283,7 @@ const approveListing = async (change = {}, text = VHC_TEXT, vets = [{ full_name:
     reads = { [name]: { status: "read", text } };
     const documents = JSON.stringify([{ type: "vet_health", url: "http://x/uploads/" + name }]);
     const listing = { ...LISTING, vhc_number: "VHC-2026-001", documents, farmer_name: "Juan P. Dela Cruz", farmer_verified: 1 };
-    return await runListing({ listing: { ...listing, ...change }, vets });
+    return await runListing({ listing: { ...listing, ...change }, vets, sold });
   } finally {
     process.chdir(cwd);
   }
@@ -281,6 +303,8 @@ test("a listing isn't approved when a detail, the vet, or the farmer doesn't che
     { livestock_type: "Pig" },
     { livestock_type: "Cattle" },
     { farmer_verified: 0 },
+    { vhc_head_count: 50 },
+    { quantity: 6 },
     { reviewed_by: 1 },
     { status: "Available" },
     { documents: JSON.stringify([{ type: "vet_health", url: "/uploads/elsewhere.pdf" }]) },
@@ -292,6 +316,7 @@ test("a listing isn't approved when a detail, the vet, or the farmer doesn't che
     assert.equal(run.rejected, false);
   }
   assert.equal((await approveListing({}, VHC_TEXT, [])).approved, undefined);
+  assert.equal((await approveListing({}, VHC_TEXT, undefined, 1)).approved, undefined);
   assert.equal((await approveListing({}, VHC_TEXT.replace("0012345", "0012346"))).approved, undefined);
 });
 

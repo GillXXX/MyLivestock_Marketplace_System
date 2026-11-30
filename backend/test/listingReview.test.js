@@ -25,6 +25,7 @@ const BODY = {
   vhcNumber: "VHC-1",
   vhcVetName: "Dr. Reyes",
   vhcPrcLicense: "0012345",
+  vhcHeadCount: "2",
   vhcIssuedOn: "2026-01-05",
   vhcExpiresOn: "2099-01-05",
 };
@@ -34,7 +35,7 @@ const VET_CERTIFICATE = JSON.stringify([{ type: "vet_health", url: "/uploads/cer
 const editListing = async ({ previousStatus, defaultListingStatus, documents = VET_CERTIFICATE }) => {
   db.respond = (sql) => {
     if (sql.includes("FROM livestock_listings WHERE id = ? AND farmer_id = ?")) {
-      return [[{ status: previousStatus, documents, livestock_type: "Swine", unit: "head", price: 9000, weight: 90, image_url: "", vhc_number: BODY.vhcNumber, vhc_vet_name: BODY.vhcVetName, vhc_prc_license: BODY.vhcPrcLicense, vhc_issued_on: BODY.vhcIssuedOn, vhc_expires_on: BODY.vhcExpiresOn }]];
+      return [[{ status: previousStatus, documents, livestock_type: "Swine", unit: "head", quantity: 2, vhc_head_count: 2, price: 9000, weight: 90, image_url: "", vhc_number: BODY.vhcNumber, vhc_vet_name: BODY.vhcVetName, vhc_prc_license: BODY.vhcPrcLicense, vhc_issued_on: BODY.vhcIssuedOn, vhc_expires_on: BODY.vhcExpiresOn }]];
     }
     if (sql.includes("system_settings")) {
       return [[{ default_listing_status: defaultListingStatus, document_verification: 1 }]];
@@ -59,10 +60,10 @@ test("with auto-approval, editing an approved listing clears MAO's review", asyn
   assert.match(update.sql, /reviewed_by = NULL, reviewed_at = NULL/);
 });
 
-test("with auto-approval, a fixed rejected listing goes live without MAO's review", async () => {
+test("with auto-approval, a fixed rejected live animal still goes back to MAO", async () => {
   const { update } = await editListing({ previousStatus: "Rejected", defaultListingStatus: "Auto Approved" });
-  assert.ok(update.params.includes("Available"));
-  assert.match(update.sql, /reviewed_at = NULL/);
+  assert.ok(update.params.includes("Pending"));
+  assert.doesNotMatch(update.sql, /reviewed_at = NULL/);
 });
 
 test("with MAO approval on, an edited listing goes back for review and keeps its history", async () => {

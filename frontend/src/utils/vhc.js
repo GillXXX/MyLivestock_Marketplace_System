@@ -14,6 +14,7 @@ export const EMPTY_VHC = {
   vhcNumber: "",
   vhcVetName: "",
   vhcPrcLicense: "",
+  vhcHeadCount: "",
   vhcIssuedOn: "",
   vhcExpiresOn: "",
 };
@@ -22,6 +23,7 @@ const REQUIRED_MESSAGES = {
   vhcNumber: "Enter the certificate number.",
   vhcVetName: "Enter the issuing veterinarian's name.",
   vhcPrcLicense: "Enter the veterinarian's PRC license number.",
+  vhcHeadCount: "Enter how many animals the certificate covers.",
   vhcIssuedOn: "Enter the date issued.",
   vhcExpiresOn: "Enter the expiry date.",
 };
@@ -31,6 +33,7 @@ export const vhcFromListing = (listing) => ({
   vhcNumber: listing.vhc_number || "",
   vhcVetName: listing.vhc_vet_name || "",
   vhcPrcLicense: listing.vhc_prc_license || "",
+  vhcHeadCount: String(listing.vhc_head_count || ""),
   vhcIssuedOn: listing.vhc_issued_on || "",
   vhcExpiresOn: listing.vhc_expires_on || "",
 });
@@ -45,7 +48,7 @@ export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ma
 
 // What's wrong with the details, by field; empty when they're fine. isNew:
 // this certificate is being submitted now, so it must also be current.
-export function validateVhc(form, isNew = true) {
+export function validateVhc(form, isNew = true, quantity = form.quantity) {
   const vhc = pickVhc(form);
   const errors = {};
 
@@ -55,6 +58,12 @@ export function validateVhc(form, isNew = true) {
 
   if (vhc.vhcPrcLicense && !/^\d[\d-]*$/.test(vhc.vhcPrcLicense)) {
     errors.vhcPrcLicense = "The PRC license number must contain numbers only.";
+  }
+
+  if (vhc.vhcHeadCount && !/^[1-9]\d*$/.test(vhc.vhcHeadCount)) {
+    errors.vhcHeadCount = "Enter a whole number of at least 1.";
+  } else if (vhc.vhcHeadCount && Number(quantity) > Number(vhc.vhcHeadCount)) {
+    errors.vhcHeadCount = `The certificate covers ${vhc.vhcHeadCount}, but the listing offers ${quantity}.`;
   }
 
   if (isNew && vhc.vhcIssuedOn > today()) {

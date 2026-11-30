@@ -1,6 +1,7 @@
 const db = require("../config/db");
 const { createNotification } = require("../utils/notify");
-const { getFileUrl } = require("../middleware/uploadMiddleware");
+const { getFileUrl, isS3Enabled } = require("../middleware/uploadMiddleware");
+const { privateFileUrl } = require("../utils/privateFiles");
 const { getSystemSettings } = require("../utils/systemSettings");
 const {
   getDocumentRequirement,
@@ -18,6 +19,7 @@ const {
   validateVhc,
   validateNewVhc,
   validateVhcFile,
+  validateHeadCount,
   withVhc,
 } = require("../utils/vhc");
 const { parseAutoCheck, publicAutoCheck, rememberListingFiles, autoCheckListing } = require("../utils/autoCheck");
@@ -61,6 +63,9 @@ const checkVhc = (req, category, required, existing) => {
   const error = file || changed ? validateNewVhc(vhc) : validateVhc(vhc);
   if (error) return { error };
 
+  const countError = validateHeadCount(vhc, req.body.quantity);
+  if (countError) return { error: countError };
+
   const hasFile = file || normalizeDocuments(existing?.documents).some((doc) => doc.type === "vet_health");
   if (!hasFile) return { error: `Please attach the ${VHC_LABEL} photo or scan` };
 
@@ -78,7 +83,7 @@ const collectDocuments = (req, existing) => {
   DOCUMENT_UPLOAD_TYPES.forEach((type) => {
     const file = req.files?.[`doc_${type}`]?.[0];
     if (!file) return;
-    const entry = { type, url: getFileUrl(file, req) };
+    const entry = { type, url: isS3Enabled ? getFileUrl(file, req) : privateFileUrl(file.filename) };
     const index = documents.findIndex((d) => d.type === type);
     if (index === -1) documents.push(entry);
     else documents[index] = entry;
@@ -292,14 +297,16 @@ const createListing = async (req, res) => {
 
     const documentsJson = documents.length ? JSON.stringify(documents) : null;
 
-    const listingStatus = await getDefaultListingStatus();
+    // "Auto Approved" publishes only listings that need no documents.
+    const defaultStatus = await getDefaultListingStatus();
+    const listingStatus = requirement && defaultStatus === "Available" ? "Pending" : defaultStatus;
 
     const [result] = await db.query(
       `INSERT INTO livestock_listings
       (farmer_id, livestock_type, category, breed, age, weight, price, quantity, unit, health_status, location,
        fulfillment_options, description, image_url, documents, status,
        ${VHC_COLUMNS.join(", ")})
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      VALUES (${Array(16 + VHC_COLUMNS.length).fill("?").join(", ")})`,
       [
         farmerId,
         livestockType,
@@ -491,7 +498,16 @@ const updateListing = async (req, res) => {
     const needsReReview = (previousStatus === "Available" || isResubmission) && defaultStatus !== "Available";
     // A new or changed VHC always has to be reviewed, whatever the default
     // listing status is. A draft stays a draft until it's submitted.
-    const vhcNeedsReview = vhcCheck.isNew && previousStatus !== "Draft";
+    // So do a new document, more animals than before (the same certificate
+    // may already have been sold against), another kind of animal, and a
+    // rejected live animal, which "Auto Approved" doesn't publish.
+    const isLive = category === "livestock" && Boolean(requirement);
+    const hasNewDocument = DOCUMENT_UPLOAD_TYPES.some((type) => req.files?.[`doc_${type}`]?.[0]);
+    const raisedQuantity = isLive && !vhcCheck.isNew && Number(quantity) > Number(existingRows[0].quantity);
+    const changedType = isLive && existingRows[0].livestock_type !== livestockType;
+    const vhcNeedsReview =
+      previousStatus !== "Draft" &&
+      (vhcCheck.isNew || hasNewDocument || raisedQuantity || changedType || (isLive && isResubmission));
     // What the automatic check rejected is never published without MAO.
     const autoRejected = isResubmission && parseAutoCheck(existingRows[0].auto_check)?.result === "failed";
     const newStatus = needsReReview || vhcNeedsReview || autoRejected
@@ -505,7 +521,8 @@ const updateListing = async (req, res) => {
     // edit without going back to MAO isn't what MAO reviewed any more —
     // and after a resubmission the last review was a rejection — so the
     // review is cleared.
-    const reviewReset = newStatus === "Available" ? ", reviewed_by = NULL, reviewed_at = NULL" : "";
+    const reviewReset =
+      newStatus === "Available" ? ", reviewed_by = NULL, reviewed_at = NULL, auto_approved_at = NULL" : ", auto_approved_at = NULL";
 
     await db.query(
       `UPDATE livestock_listings
@@ -541,7 +558,7 @@ const updateListing = async (req, res) => {
     const recheck = newStatus === "Pending" && previousStatus === "Available" && !existingRows[0].reviewed_by;
     const outcome =
       (newFiles || vhcCheck.isNew || recheck) && newStatus !== "Draft"
-        ? autoCheckMessage(await autoCheckListing(id, farmerId))
+        ? autoCheckMessage(await autoCheckListing(id, farmerId, { canApprove: !raisedQuantity }))
         : null;
     if (outcome) {
       return res.json({ message: outcome });
@@ -580,7 +597,7 @@ const updateListingVhc = async (req, res) => {
     const { id } = req.params;
 
     const [[listing]] = await db.query(
-      `SELECT livestock_type, category, status, documents FROM livestock_listings
+      `SELECT livestock_type, category, status, quantity, documents FROM livestock_listings
        WHERE id = ? AND farmer_id = ? AND status != 'Removed'`,
       [id, farmerId]
     );
@@ -603,7 +620,9 @@ const updateListingVhc = async (req, res) => {
     const file = req.files?.doc_vet_health?.[0];
     const vhc = readVhc(req.body);
     const error =
-      (file ? validateVhcFile(file) : `Please attach the ${VHC_LABEL} photo or scan`) || validateNewVhc(vhc);
+      (file ? validateVhcFile(file) : `Please attach the ${VHC_LABEL} photo or scan`) ||
+      validateNewVhc(vhc) ||
+      validateHeadCount(vhc, listing.quantity);
     if (error) {
       return res.status(400).json({ message: error });
     }
@@ -614,7 +633,7 @@ const updateListingVhc = async (req, res) => {
     // happened meanwhile from being undone.
     const [result] = await db.query(
       `UPDATE livestock_listings
-      SET ${VHC_COLUMNS.map((column) => `${column} = ?`).join(", ")}, documents = ?, status = ?
+      SET ${VHC_COLUMNS.map((column) => `${column} = ?`).join(", ")}, documents = ?, status = ?, auto_approved_at = NULL
       WHERE id = ? AND farmer_id = ? AND status = ?`,
       [
         ...Object.values(vhc),

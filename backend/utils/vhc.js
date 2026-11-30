@@ -5,6 +5,7 @@
 // Validation mirrors frontend/src/utils/vhc.js — keep both in sync.
 const { normalizeDocuments } = require("./livestockDocRequirements");
 const { getCategory } = require("./productCatalog");
+const { withSignedDocuments } = require("./privateFiles");
 
 const VHC_LABEL = "Veterinary Health Certificate (VHC)";
 const VHC_MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -15,6 +16,7 @@ const VHC_FIELDS = [
   ["vhcNumber", "vhc_number", "Certificate number", 50],
   ["vhcVetName", "vhc_vet_name", "Issuing veterinarian name", 100],
   ["vhcPrcLicense", "vhc_prc_license", "Veterinarian PRC license number", 20],
+  ["vhcHeadCount", "vhc_head_count", "Number of animals covered", 5],
   ["vhcIssuedOn", "vhc_issued_on", "Date issued"],
   ["vhcExpiresOn", "vhc_expires_on", "Expiry date"],
 ];
@@ -42,7 +44,7 @@ const storedVhc = (row) =>
   Object.fromEntries(
     VHC_COLUMNS.map((column) => [
       column,
-      column.endsWith("_on") ? toDateString(row[column]) : row[column] ?? null,
+      column.endsWith("_on") ? toDateString(row[column]) : row[column] == null ? null : String(row[column]),
     ])
   );
 
@@ -62,6 +64,7 @@ const validateVhc = (vhc) => {
   if (!/^\d[\d-]*$/.test(vhc.vhc_prc_license)) {
     return "Veterinarian PRC license number must contain numbers only";
   }
+  if (!/^[1-9]\d*$/.test(vhc.vhc_head_count)) return "Number of animals covered must be a whole number of at least 1";
   if (vhc.vhc_expires_on <= vhc.vhc_issued_on) return "Expiry date must be after the date issued";
   return null;
 };
@@ -74,6 +77,17 @@ const validateNewVhc = (vhc) => {
   if (vhc.vhc_issued_on > today()) return "Date issued can't be in the future";
   if (vhc.vhc_expires_on < today()) return "This certificate has already expired — please upload a current VHC";
   return null;
+};
+
+// A listing can't offer more animals than its certificate covers.
+const validateHeadCount = (vhc, quantity) =>
+  vhc.vhc_head_count && Number(quantity) > Number(vhc.vhc_head_count)
+    ? `The ${VHC_LABEL} covers ${vhc.vhc_head_count} animal(s), but the listing offers ${quantity}`
+    : null;
+
+const isVhcExpired = (listing) => {
+  const expires = toDateString(listing.vhc_expires_on);
+  return Boolean(expires) && expires < today();
 };
 
 const validateVhcFile = (file) => {
@@ -99,6 +113,7 @@ const withVhc = (listing, documentsRequired = true) => {
   const status = getVhcStatus(listing);
   return {
     ...listing,
+    ...("documents" in listing ? { documents: withSignedDocuments(listing.documents) } : {}),
     ...storedVhc(listing),
     vhc_status: status === "Missing" && !documentsRequired ? null : status,
   };
@@ -116,6 +131,8 @@ module.exports = {
   validateVhc,
   validateNewVhc,
   validateVhcFile,
+  validateHeadCount,
+  isVhcExpired,
   getVhcStatus,
   withVhc,
 };

@@ -13,6 +13,7 @@ function BuyerVhc({ listing, hasVhc = true, onView }) {
     ["Certificate number", listing.vhc_number],
     ["Veterinarian", listing.vhc_vet_name],
     ["PRC license number", listing.vhc_prc_license],
+    ["Animals covered", listing.vhc_head_count],
     ["Date issued", formatVhcDate(listing.vhc_issued_on)],
     ["Expiry date", formatVhcDate(expires)],
   ].filter(([, value]) => value);
@@ -51,7 +52,14 @@ function BuyerVhc({ listing, hasVhc = true, onView }) {
             </p>
           )}
 
-          {hasVhc && !isMaoApproved(listing) && (
+          {hasVhc && !isMaoApproved(listing) && listing.auto_approved_at && (
+            <p className="vhc-notice">
+              <AlertTriangle size={16} />
+              <span>The system compared this certificate with the listing. MAO hasn't reviewed it.</span>
+            </p>
+          )}
+
+          {hasVhc && !isMaoApproved(listing) && !listing.auto_approved_at && (
             <p className="vhc-notice">
               <AlertTriangle size={16} />
               <span>MAO hasn't reviewed this certificate. The details are as entered by the seller.</span>

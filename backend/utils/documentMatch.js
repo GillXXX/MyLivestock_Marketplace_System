@@ -50,6 +50,51 @@ const hasDate = (text, date) => {
   return new RegExp(`(^|[^A-Z0-9])(?:${patterns.join("|")})($|[^A-Z0-9])`).test(plain(text));
 };
 
+// "Heads: 5", "No. of animals 5", "5 heads".
+const hasHeadCount = (text, count) =>
+  new RegExp(
+    `(?:HEADS?|ANIMALS?|QUANTITY|QTY)[^A-Z0-9]{0,15}0*${Number(count)}(?![0-9])|(?:^|[^0-9.,])0*${Number(count)} *(?:HEADS?|ANIMALS?)`
+  ).test(plain(text));
+
+// Every full date in the text, as YYYY-MM-DD.
+const findDates = (text) => {
+  const t = plain(text);
+  const found = [];
+  const add = (y, m, d) => {
+    const date = new Date(Date.UTC(y, m - 1, d));
+    if (date.getUTCMonth() === m - 1 && date.getUTCDate() === Number(d)) found.push(date.toISOString().slice(0, 10));
+  };
+  const month = (name) => MONTHS.indexOf(name.slice(0, 3)) + 1;
+  const names = "(JAN[A-Z]*|FEB[A-Z]*|MAR[A-Z]*|APR[A-Z]*|MAY|JUN[A-Z]*|JUL[A-Z]*|AUG[A-Z]*|SEP[A-Z]*|OCT[A-Z]*|NOV[A-Z]*|DEC[A-Z]*)";
+  for (const x of t.matchAll(new RegExp(`${names}[ .]*(\\d{1,2})(?:ST|ND|RD|TH)?[ .,]+(\\d{4})`, "g"))) add(x[3], month(x[1]), x[2]);
+  for (const x of t.matchAll(new RegExp(`(\\d{1,2})(?:ST|ND|RD|TH)? *(?:DAY OF )?${names}[ .,]*(\\d{4})`, "g"))) add(x[3], month(x[2]), x[1]);
+  for (const x of t.matchAll(/\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b/g)) add(x[1], x[2], x[3]);
+  for (const x of t.matchAll(/\b(\d{1,2})[-/](\d{1,2})[-/](\d{4})\b/g)) add(x[3], x[1], x[2]);
+  return found;
+};
+
+// An ID that shows an expiry needs a date that hasn't passed; many
+// Philippine IDs show none.
+const isCurrentId = (text, today) =>
+  !/EXPIR|VALID UNTIL|VALID THRU/.test(plain(text)) || findDates(text).some((date) => date >= today);
+
+// Issued no earlier than `since`, so a date of birth doesn't count.
+const isRecent = (text, since, today) => findDates(text).some((date) => date >= since && date <= today);
+
+// ID numbers in a known format: National ID, driver's license, UMID,
+// passport, PhilHealth, SSS. Other cards give none and go to MAO.
+const ID_NUMBERS = [
+  /\b\d{4}[- ]\d{4}[- ]\d{4}[- ]\d{4}\b/g,
+  /\b[A-Z]\d{2}[- ]\d{2}[- ]\d{6}\b/g,
+  /\b\d{4}[- ]\d{7}[- ]\d\b/g,
+  /\b[A-Z]\d{7}[A-Z]\b/g,
+  /\b\d{2}[- ]\d{9}[- ]\d\b/g,
+  /\b\d{2}[- ]\d{7}[- ]\d\b/g,
+];
+const findIdNumbers = (text) => [
+  ...new Set(ID_NUMBERS.flatMap((pattern) => plain(text).match(pattern) || []).map((n) => n.replace(/[^A-Z0-9]/g, ""))),
+];
+
 const hasPhrase = (text, phrase) => {
   const wanted = words(phrase).join(" ");
   return Boolean(wanted) && ` ${words(text).join(" ")} `.includes(` ${wanted} `);
@@ -93,6 +138,10 @@ module.exports = {
   hasNumber,
   hasDate,
   hasPhrase,
+  hasHeadCount,
+  isCurrentId,
+  isRecent,
+  findIdNumbers,
   hasAnimal,
   looksLikeId,
   looksLikeBarangayCertificate,

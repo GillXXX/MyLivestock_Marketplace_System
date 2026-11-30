@@ -610,6 +610,8 @@ function AdminVerification() {
             { label: "VHC number", value: viewing.listing.vhc_number },
             { label: "VHC veterinarian", value: viewing.listing.vhc_vet_name },
             { label: "VHC PRC license", value: viewing.listing.vhc_prc_license },
+            { label: "VHC animals covered", value: viewing.listing.vhc_head_count },
+            { label: "Animals offered", value: viewing.listing.vhc_head_count && viewing.listing.quantity },
             { label: "VHC issued", value: formatVhcDate(viewing.listing.vhc_issued_on) },
             {
               label: "VHC expires",

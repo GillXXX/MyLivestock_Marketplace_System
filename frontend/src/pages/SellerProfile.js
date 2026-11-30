@@ -116,7 +116,7 @@ function SellerProfile() {
             {seller.is_verified && (
               <span className="seller-verified-badge">
                 <BadgeCheck size={16} />
-                MAO Verified
+                Verified
               </span>
             )}
           </h1>

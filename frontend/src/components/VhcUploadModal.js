@@ -34,7 +34,7 @@ function VhcUploadModal({ listing, onClose, onSaved }) {
     if (saving) return;
     setMessage("");
 
-    const found = validateVhc(values);
+    const found = validateVhc(values, true, listing.quantity);
     if (!file) found.file = errors.file || "Choose a photo or scan of the certificate.";
     setErrors(found);
     if (Object.keys(found).length) return;

@@ -3,7 +3,7 @@ const router = express.Router();
 
 const protect = require("../middleware/authMiddleware");
 const requireRole = require("../middleware/roleMiddleware");
-const upload = require("../middleware/uploadMiddleware");
+const { listingUpload: upload } = require("../middleware/uploadMiddleware");
 const { listingLimiter } = require("../middleware/rateLimiter");
 const {
   getMyListings,

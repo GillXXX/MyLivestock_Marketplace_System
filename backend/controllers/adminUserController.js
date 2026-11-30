@@ -115,19 +115,25 @@ const getFarmerVerificationQueue = async (req, res) => {
         verification_document,
         verification_submitted_at,
         rsbsa_number,
+        verification_status,
+        verification_reviewed_by,
         auto_check,
         created_at
       FROM users
-      WHERE role = 'farmer' AND verification_status = 'Pending'
+      WHERE role = 'farmer' AND (verification_status = 'Pending'
+        OR (verification_status = 'Approved' AND verification_reviewed_by IS NULL AND auto_check IS NOT NULL))
       ORDER BY verification_submitted_at ASC
     `);
+
+    const pending = farmers.filter((farmer) => farmer.verification_status === "Pending");
+    const autoVerified = farmers.filter(isAutoVerified);
 
     for (const farmer of farmers) {
       farmer.verification_document = withSignedUrls(farmer.verification_document);
       farmer.auto_check = parseAutoCheck(farmer.auto_check);
     }
 
-    res.json({ farmers });
+    res.json({ farmers: pending, autoVerified });
   } catch (error) {
     console.error("Farmer verification queue error:", error);
     res.status(500).json({ message: "Server error loading farmer verifications" });
@@ -138,15 +144,21 @@ const REJECT_REASON_MAX_LENGTH = 500;
 
 // MAO staff review farmers who submitted documents; the Super Admin can
 // also verify a farmer directly, as before.
+// Verified by the automatic checks, and not looked at by MAO yet.
+const isAutoVerified = (user) =>
+  user.verification_status === "Approved" &&
+  !user.verification_reviewed_by &&
+  parseAutoCheck(user.auto_check)?.result === "passed";
+
 const findFarmerToReview = async (req) => {
   const [[user]] = await db.query(
-    "SELECT id, full_name, verification_status FROM users WHERE id = ? AND role = 'farmer'",
+    "SELECT id, full_name, verification_status, verification_reviewed_by, is_verified, auto_check FROM users WHERE id = ? AND role = 'farmer'",
     [req.params.id]
   );
 
   if (!user) return { error: { status: 404, message: "Farmer not found" } };
 
-  if (req.user.role !== "admin" && user.verification_status !== "Pending") {
+  if (req.user.role !== "admin" && user.verification_status !== "Pending" && !isAutoVerified(user)) {
     return { error: { status: 409, message: "This farmer has no verification request waiting for review" } };
   }
 
@@ -195,6 +207,14 @@ const rejectVerification = async (req, res) => {
        WHERE id = ?`,
       [reason, req.user.id, user.id]
     );
+
+    // A farmer who lost their verification can't keep selling.
+    if (user.is_verified) {
+      await db.query(
+        "UPDATE livestock_listings SET status = 'Pending', auto_approved_at = NULL, reviewed_by = ?, reviewed_at = NULL WHERE farmer_id = ? AND status = 'Available'",
+        [req.user.id, user.id]
+      );
+    }
 
     await createNotification(
       "Verification Request",

@@ -31,6 +31,8 @@ const parseDocs = (value) => {
 // approve or reject them here; a verified farmer can then post listings.
 function FarmerVerificationQueue() {
   const [farmers, setFarmers] = useState([]);
+  // Verified by the automatic checks; MAO can confirm or take that back.
+  const [autoVerified, setAutoVerified] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [busyId, setBusyId] = useState(null);
@@ -48,6 +50,7 @@ function FarmerVerificationQueue() {
         setMessage(data.message || "Failed to load farmer verifications");
       } else {
         setFarmers(data.farmers);
+        setAutoVerified(data.autoVerified || []);
         setMessage("");
       }
     } catch (error) {
@@ -110,21 +113,21 @@ function FarmerVerificationQueue() {
             farmers can post listings.
           </p>
         </div>
-        <span className="farmer-queue-count">{farmers.length} waiting</span>
+        <span className="farmer-queue-count">{farmers.length} waiting{autoVerified.length > 0 && `, ${autoVerified.length} to confirm`}</span>
       </div>
 
       {loading ? (
         <p className="farmer-queue-empty">Loading farmer verifications...</p>
       ) : message ? (
         <p className="farmer-queue-empty error">{message}</p>
-      ) : farmers.length === 0 ? (
+      ) : farmers.length + autoVerified.length === 0 ? (
         <p className="farmer-queue-empty">
           <CheckCircle size={16} />
           No farmers are waiting for verification.
         </p>
       ) : (
         <div className="farmer-queue-list">
-          {farmers.map((farmer) => {
+          {[...farmers, ...autoVerified].map((farmer) => {
             const docs = parseDocs(farmer.verification_document);
             const area = [farmer.purok, farmer.barangay].filter(Boolean).join(", ") || farmer.farm_location;
 
@@ -132,6 +135,7 @@ function FarmerVerificationQueue() {
               <div className="farmer-queue-item" key={farmer.id}>
                 <div className="farmer-queue-info">
                   <strong>{farmer.full_name}</strong>
+                  {farmer.verification_status === "Approved" && <small className="farmer-queue-auto">Verified by the system. Please confirm.</small>}
                   <div className="farmer-queue-meta">
                     {farmer.rsbsa_number && <span>RSBSA {farmer.rsbsa_number}</span>}
                     {area && (
@@ -179,7 +183,7 @@ function FarmerVerificationQueue() {
                     onClick={() => review(farmer, "approve")}
                   >
                     <UserCheck size={15} />
-                    Approve
+                    {farmer.verification_status === "Approved" ? "Confirm" : "Approve"}
                   </button>
                   <button
                     type="button"
@@ -206,7 +210,7 @@ function FarmerVerificationQueue() {
           owner={viewing.farmer.full_name}
           documents={parseDocs(viewing.farmer.verification_document).map((d) => ({ label: d.type, url: d.url }))}
           startIndex={viewing.index}
-          status="Pending"
+          status={viewing.farmer.verification_status || "Pending"}
           autoCheck={viewing.farmer.auto_check}
           details={[
             { label: "RSBSA number (not compared with the RSBSA registry)", value: viewing.farmer.rsbsa_number },

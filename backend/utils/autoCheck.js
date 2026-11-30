@@ -14,10 +14,11 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const db = require("../config/db");
-const { VHC_COLUMNS, storedVhc, today } = require("./vhc");
+const { VHC_COLUMNS, storedVhc, today, validateHeadCount } = require("./vhc");
 const { normalizeDocuments, documentLabel, isLargeAnimal } = require("./livestockDocRequirements");
 const { getCategory } = require("./productCatalog");
 const { readDocument } = require("./readDocument");
+const { privateFilePath } = require("./privateFiles");
 const match = require("./documentMatch");
 const { createNotification } = require("./notify");
 
@@ -190,7 +191,7 @@ const checkListingFile = async (listing, type, sha) => {
 // Reads a document and looks for each [description, found(text)] in it. A
 // picture with nothing legible is sent back for a clearer one; a detail
 // that isn't found may just have been misread, so MAO looks at it.
-const checkContent = async (label, filePath, details) => {
+const checkContent = async (label, filePath, details, onText) => {
   const read = await readDocument(filePath);
   if (read.status === "unavailable") {
     return check(label, "review", "The system couldn't read this file, so MAO will check it. A clear JPG or PNG photo can be read.");
@@ -198,6 +199,7 @@ const checkContent = async (label, filePath, details) => {
   if (read.status === "unreadable") {
     return check(label, "failed", `${label}: the photo can't be read. Please upload a clear, well-lit photo of the whole document.`);
   }
+  if (onText) await onText(read.text);
   const missing = details.filter(([, found]) => !found(read.text)).map(([name]) => name);
   return missing.length
     ? check(label, "review", `Not found in the document: ${missing.join(", ")}. MAO will check it.`)
@@ -206,9 +208,10 @@ const checkContent = async (label, filePath, details) => {
 
 // The local file of a listing document; null when it's stored elsewhere.
 const listingFilePath = (url) => {
-  const name = path.basename(String(url || "").split(/[?#]/)[0]);
+  const link = String(url || "").split(/[?#]/)[0];
+  const name = path.basename(link);
   if (!/^upload-[\w-]+\.(jpg|png|webp)$/.test(name)) return null;
-  const file = path.resolve("uploads", name);
+  const file = link.startsWith("/private-files/") ? privateFilePath(name) : path.resolve("uploads", name);
   return fs.existsSync(file) ? file : null;
 };
 
@@ -224,6 +227,7 @@ const checkListingContent = async (listing, { type, url }) => {
       ["the certificate number", (text) => match.hasNumber(text, vhc.vhc_number)],
       ["the veterinarian's name", (text) => match.hasName(text, vhc.vhc_vet_name)],
       ["the PRC license number", (text) => match.hasNumber(text, vhc.vhc_prc_license, { leadingZeros: true })],
+      ["the number of animals", (text) => match.hasHeadCount(text, vhc.vhc_head_count)],
       ["the date issued", (text) => match.hasDate(text, vhc.vhc_issued_on)],
       ["the expiry date", (text) => match.hasDate(text, vhc.vhc_expires_on)],
     ]);
@@ -299,7 +303,7 @@ const hasRequiredDocuments = (listing) => {
 // { approved: true }, or {} when it's left to MAO. Call it only for new documents
 // or details: saving a rejected listing unchanged is how a farmer asks MAO
 // to look at it again.
-const autoCheckListing = async (listingId, farmerId) => {
+const autoCheckListing = async (listingId, farmerId, { canApprove = true } = {}) => {
   try {
     const id = Number(listingId);
     const [[listing]] = await db.query(`SELECT l.*, u.full_name AS farmer_name, u.is_verified AS farmer_verified
@@ -314,6 +318,13 @@ const autoCheckListing = async (listingId, farmerId) => {
       [farmerId]
     );
 
+    // Animals already sold on this listing used up part of the certificate,
+    // unless it was issued after that.
+    const [[sold]] = await db.query(
+      "SELECT COUNT(*) AS count FROM transactions WHERE listing_id = ? AND status <> 'Cancelled' AND DATE(created_at) >= ?",
+      [id, storedVhc(listing).vhc_issued_on]
+    );
+
     // So a check that breaks doesn't leave an older result behind.
     await db.query("UPDATE livestock_listings SET auto_check = NULL WHERE id = ?", [id]);
     const checks = await runListingChecks({ ...listing, id, farmer_id: Number(farmerId) });
@@ -324,11 +335,14 @@ const autoCheckListing = async (listingId, farmerId) => {
 
     if (summary.result === "passed") {
       const allowed =
+        canApprove &&
         autoApproveEnabled() &&
+        !validateHeadCount(storedVhc(listing), listing.quantity) &&
         listing.status === "Pending" &&
         !listing.reviewed_by &&
         listing.farmer_verified &&
         !Number(copied?.count) &&
+        !Number(sold?.count) &&
         !summary.suspicious &&
         hasRequiredDocuments(listing);
       if (!allowed) return {};
@@ -336,10 +350,10 @@ const autoCheckListing = async (listingId, farmerId) => {
       // Only what was checked: not if it was edited or reviewed meanwhile.
       const [update] = await db.query(
         `UPDATE livestock_listings
-         SET status = 'Available', review_note = NULL, reviewed_at = NULL
+         SET status = 'Available', review_note = NULL, reviewed_at = NULL, auto_approved_at = NOW()
          WHERE id = ? AND status = 'Pending' AND reviewed_by IS NULL AND documents <=> ? AND livestock_type <=> ?
-           AND ${VHC_COLUMNS.map((column) => `${column} <=> ?`).join(" AND ")}`,
-        [id, listing.documents, listing.livestock_type, ...Object.values(storedVhc(listing))]
+           AND quantity <=> ?            AND ${VHC_COLUMNS.map((column) => `${column} <=> ?`).join(" AND ")}`,
+        [id, listing.documents, listing.livestock_type, listing.quantity, ...Object.values(storedVhc(listing))]
       );
       if (!update.affectedRows) return {};
       await createNotification(
@@ -364,6 +378,45 @@ const autoCheckListing = async (listingId, farmerId) => {
     console.error("Automatic listing check error:", error);
     return {};
   }
+};
+
+// MAO hasn't set a limit; barangay certificates are commonly accepted for
+// six months.
+const CERTIFICATE_MONTHS = 6;
+const monthsAgo = (months) => {
+  const date = new Date(`${today()}T00:00:00Z`);
+  date.setUTCMonth(date.getUTCMonth() - months);
+  return date.toISOString().slice(0, 10);
+};
+
+// Notices the same ID photographed again by another account. Only a keyed
+// hash of the number is kept, so it can't be read back from the database.
+const checkIdNumbers = async (userId, numbers) => {
+  const checks = [];
+  for (const number of numbers) {
+    const hash = crypto.createHmac("sha256", process.env.JWT_SECRET).update(`id-number:${number}`).digest("hex");
+    const [rows] = await db.query(
+      `SELECT f.user_id, u.verification_status FROM document_fingerprints f JOIN users u ON u.id = f.user_id
+       WHERE f.sha256 = ? AND f.doc_type = 'id_number' AND f.user_id <> ?`,
+      [hash, userId]
+    );
+    await db.query("INSERT INTO document_fingerprints (sha256, user_id, listing_id, doc_type) VALUES (?, ?, NULL, 'id_number')", [
+      hash,
+      userId,
+    ]);
+    if (!rows.length) continue;
+    const active = rows.some((r) => ["Pending", "Approved"].includes(r.verification_status));
+    checks.push(
+      check(
+        "ID number",
+        active ? "failed" : "review",
+        active ? "This ID was already submitted by another account." : "This ID needs to be checked by MAO.",
+        `Same ID number as account ${rows.map((r) => `#${r.user_id}`).join(", ")}.`
+      )
+    );
+    break;
+  }
+  return checks;
 };
 
 // Checks a farmer's ID and barangay certificate, just submitted and Pending.
@@ -429,19 +482,28 @@ const autoCheckAccount = async (userId, { governmentId, barangayCertificate, rsb
       );
     }
 
+    await db.query(
+      "DELETE FROM document_fingerprints WHERE user_id = ? AND listing_id IS NULL AND doc_type = 'id_number'",
+      [userId]
+    );
     if (!has(checks, "failed")) {
+      let idText = "";
       checks.push(
         await checkContent("Government ID content", idFile.file?.path, [
           ["the title of a government ID", match.looksLikeId],
           ["your full name", (text) => match.hasName(text, user?.full_name)],
-        ]),
+          ["an ID number", (text) => match.findIdNumbers(text).length > 0],
+          ["an expiry date that hasn't passed", (text) => match.isCurrentId(text, today())],
+        ], (text) => { idText = text; }),
         await checkContent("Barangay certificate content", certFile.file?.path, [
           ["the title of a barangay certificate", match.looksLikeBarangayCertificate],
           ["your full name", (text) => match.hasName(text, user?.full_name)],
           ["Veruela", (text) => match.hasPhrase(text, "Veruela")],
           ["your barangay", (text) => match.hasPhrase(text, user?.barangay)],
+          ["a date within the last 6 months", (text) => match.isRecent(text, monthsAgo(CERTIFICATE_MONTHS), today())],
         ])
       );
+      checks.push(...(await checkIdNumbers(userId, match.findIdNumbers(idText))));
     }
 
     // Sending the same rejected files again asks MAO to look at them: the

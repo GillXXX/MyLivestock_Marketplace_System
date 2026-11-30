@@ -15,6 +15,7 @@ const getAdminVerification = async (req, res) => {
         l.livestock_type,
         l.category,
         l.unit,
+        l.quantity,
         l.health_status,
         l.review_note,
         l.auto_check,

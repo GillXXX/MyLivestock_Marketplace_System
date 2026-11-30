@@ -169,7 +169,27 @@ const privateUpload = s3Enabled
       },
     });
 
+// The listing form: its photo is public, its documents (health and
+// ownership certificates) are private.
+const listingUpload = s3Enabled
+  ? upload
+  : multer({
+      storage: multer.diskStorage({
+        destination: (req, file, cb) => {
+          if (!file.fieldname.startsWith("doc_")) return cb(null, "uploads/");
+          fs.mkdirSync(PRIVATE_UPLOAD_DIR, { recursive: true });
+          cb(null, PRIVATE_UPLOAD_DIR);
+        },
+        filename: generateKey,
+      }),
+      fileFilter,
+      limits: {
+        fileSize: MAX_FILE_SIZE_BYTES,
+      },
+    });
+
 module.exports = upload;
+module.exports.listingUpload = listingUpload;
 module.exports.privateUpload = privateUpload;
 module.exports.getFileUrl = getFileUrl;
 module.exports.isS3Enabled = s3Enabled;

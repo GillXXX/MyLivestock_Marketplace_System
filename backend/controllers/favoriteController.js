@@ -26,6 +26,7 @@ const getFavorites = async (req, res) => {
         ${VHC_COLUMNS.map((column) => `l.${column}`).join(", ")},
         l.status,
         l.reviewed_at,
+        l.auto_approved_at,
         l.created_at,
         u.id AS seller_id,
         u.full_name AS seller_name,

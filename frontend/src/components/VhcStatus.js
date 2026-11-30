@@ -45,6 +45,7 @@ function VhcStatus({ listing, onUpload }) {
     ["Certificate number", listing.vhc_number],
     ["Veterinarian", listing.vhc_vet_name],
     ["PRC license number", listing.vhc_prc_license],
+    ["Animals covered", listing.vhc_head_count],
     ["Date issued", formatVhcDate(listing.vhc_issued_on)],
     ["Expiry date", formatVhcDate(listing.vhc_expires_on)],
   ].filter(([, value]) => value);

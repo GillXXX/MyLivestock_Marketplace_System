@@ -393,7 +393,7 @@ function Post() {
       const filled = Object.values(vhc).some(Boolean);
 
       if (documentsRequired || newFile || filled || changed) {
-        const found = validateVhc(vhc, Boolean(newFile) || changed);
+        const found = validateVhc(vhc, Boolean(newFile) || changed, formData.quantity);
         if (!newFile && !existingDocuments.some((doc) => doc.type === "vet_health")) {
           found.file = "Choose a photo or scan of the certificate.";
         }

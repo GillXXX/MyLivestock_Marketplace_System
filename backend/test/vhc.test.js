@@ -13,6 +13,7 @@ const VHC = {
   vhcNumber: "VHC-2026-001",
   vhcVetName: "Dr. Ana Reyes",
   vhcPrcLicense: "0012345",
+  vhcHeadCount: "2",
   vhcIssuedOn: "2026-01-05",
   vhcExpiresOn: "2099-01-05",
 };
@@ -35,6 +36,7 @@ const ROW = {
   category: "livestock",
   unit: "head",
   price: 5000,
+  quantity: 1,
   weight: "30",
   status: "Available",
   documents: JSON.stringify([
@@ -200,4 +202,43 @@ test("a draft with an expired or incomplete VHC can't be submitted", async () =>
   db.reset();
   respondWith({ ...ROW, status: "Draft" });
   assert.equal((await run(publishListing)).res.statusCode, 200);
+});
+
+test("the certificate has to cover every animal offered, and raising the quantity goes to review", async () => {
+  respondWith(ROW);
+  const { res, write } = await run(createListing, { body: { ...BODY, ...VHC, quantity: "3" } });
+  assert.match(res.body.message, /covers 2/);
+  assert.equal(write, undefined);
+
+  db.reset();
+  respondWith(ROW);
+  assert.ok((await run(updateListing, { body: { ...BODY, ...VHC, quantity: "2" }, file: null })).write.params.includes("Pending"));
+
+  db.reset();
+  respondWith({ ...ROW, quantity: 3 });
+  assert.match((await run(updateListingVhc)).res.body.message, /covers 2/);
+});
+
+test("\"Auto Approved\" doesn't publish a live animal unchecked", async () => {
+  respondWith(ROW);
+  assert.ok((await run(createListing, { body: { ...BODY, ...VHC } })).write.params.includes("Pending"));
+  db.reset();
+  respondWith(ROW);
+  const eggs = { ...BODY, livestockType: "Eggs", category: "product", unit: "tray" };
+  assert.ok((await run(createListing, { body: eggs, file: null })).write.params.includes("Available"));
+});
+
+test("documents are stored privately and reach viewers only through signed links", async () => {
+  respondWith(ROW);
+  const { write } = await run(updateListingVhc, { file: { ...FILE, filename: "upload-1-a.pdf" } });
+  const stored = write.params.find((p) => String(p).startsWith("["));
+  assert.match(stored, /"\/private-files\/upload-1-a\.pdf"/);
+  assert.match(withVhc({ ...ROW, documents: stored }).documents, /\/private-files\/upload-1-a\.pdf\?expires=\d+&sig=/);
+});
+
+test("an expired certificate is noticed", () => {
+  const { isVhcExpired } = require("../utils/vhc");
+  assert.equal(isVhcExpired({ vhc_expires_on: "2020-01-01" }), true);
+  assert.equal(isVhcExpired({ vhc_expires_on: "2099-01-01" }), false);
+  assert.equal(isVhcExpired({}), false);
 });

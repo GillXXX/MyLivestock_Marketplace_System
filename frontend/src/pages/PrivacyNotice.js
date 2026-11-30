@@ -83,8 +83,8 @@ function PrivacyNotice() {
           <li>
             To check submitted documents automatically on our own server: whether the same file or certificate
             number was already used, whether the veterinarian is on MAO's list, and whether the text in the document
-            matches what you gave. For this we keep a digital fingerprint of each file; the text we read isn't
-            kept. Documents that pass every check are approved automatically. A clear problem rejects the
+            matches what you gave. For this we keep a digital fingerprint of each file and of the ID number; the
+            text we read isn't kept. Documents that pass every check are approved automatically. A clear problem rejects the
             submission with a reason; you can then ask MAO staff to review it by submitting it again unchanged.
             MAO staff handle everything else and can review any automatic decision.
           </li>

@@ -1,6 +1,7 @@
 import { X, BadgeCheck, MapPin, FileText, MessageCircle, ShoppingCart } from "lucide-react";
 import { isLivestock, formatPrice, formatQuantity, formatWeight, getListingPlaceholder } from "../utils/productCatalog";
 import { useState } from "react";
+import { today } from "../utils/vhc";
 import { DOCUMENT_TYPES, normalizeDocuments, documentLabel } from "../utils/livestockDocRequirements";
 import DocumentViewer from "./DocumentViewer";
 import BuyerVhc from "./BuyerVhc";
@@ -177,7 +178,7 @@ function ListingDetailsModal({ listing, onClose, onInquire, onBuyNow }) {
                 </strong>
                 <p>
                   {listing.seller_verified
-                    ? "MAO-verified seller"
+                    ? "Verified seller"
                     : "Verification pending"}
                   {listing.location && (
                     <>
@@ -198,7 +199,7 @@ function ListingDetailsModal({ listing, onClose, onInquire, onBuyNow }) {
                 </button>
               )}
 
-              {onBuyNow && (
+              {onBuyNow && !(listing.vhc_expires_on && listing.vhc_expires_on < today()) && (
                 <button
                   type="button"
                   className="details-modal-buy-now"

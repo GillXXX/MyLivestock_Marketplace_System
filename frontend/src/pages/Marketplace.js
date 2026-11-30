@@ -358,7 +358,7 @@ function Marketplace() {
                 <label>Verification</label>
                 <p className="filter-note">
                   <ShieldCheck size={14} />
-                  Listings MAO has checked show "MAO verified" on the photo; sellers verified by MAO have a badge by their name.
+                  Listings MAO has checked show "MAO verified" on the photo; verified sellers have a badge by their name.
                 </p>
 
                 <button
