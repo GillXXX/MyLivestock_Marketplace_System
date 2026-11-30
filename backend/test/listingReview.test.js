@@ -40,7 +40,7 @@ const editListing = async ({ previousStatus, defaultListingStatus, documents = V
     if (sql.includes("system_settings")) {
       return [[{ default_listing_status: defaultListingStatus, document_verification: 1 }]];
     }
-    if (sql.includes("FROM users")) return [[{ full_name: "Juan Dela Cruz" }]];
+    if (sql.includes("FROM users")) return [[{ full_name: "Juan Dela Cruz", is_verified: 1 }]];
     if (sql.startsWith("SELECT")) return [[{ n: 0, count: 0 }]];
     return [{ affectedRows: 1, insertId: 1 }];
   };
@@ -87,4 +87,16 @@ test("an old listing with only the barangay certificate must add the veterinary 
   assert.equal(res.statusCode, 400);
   assert.match(res.body.message, /Veterinary Health Certificate \(VHC\)/);
   assert.equal(update, undefined);
+});
+
+test("a listing's location must be one of Veruela's barangays", async () => {
+  const { cleanListingLocation } = require("../utils/veruelaPlaces");
+  assert.equal(cleanListingLocation("Binongan"), "Binongan, Veruela, Agusan del Sur");
+  assert.equal(cleanListingLocation("Binongan, Veruela, Agusan del Sur"), "Binongan, Veruela, Agusan del Sur");
+  for (const bad of ["Manila", "Poblacion, Davao", "", null]) assert.equal(cleanListingLocation(bad), null);
+  db.reset();
+  db.respond = () => [[{ id: 5, status: "Draft", is_verified: 1 }]];
+  const res = fakeRes();
+  await updateListing({ user: { id: 10 }, params: { id: "5" }, body: { ...BODY, location: "Manila" } }, res);
+  assert.equal(res.statusCode, 400);
 });

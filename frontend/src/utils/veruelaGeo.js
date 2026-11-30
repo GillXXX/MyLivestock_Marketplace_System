@@ -43,6 +43,18 @@ export function findBarangay(name) {
   return VERUELA_BARANGAYS.find((b) => b.name === name) || null;
 }
 
+// The location of a listing in that barangay. Mirrors barangayLocation in
+// backend/utils/veruelaPlaces.js.
+export const barangayLocation = (name) => `${name}, Veruela, Agusan del Sur`;
+
+// The same for a location typed before it was a dropdown ("Purok 3,
+// Anitap, Veruela"); blank when it doesn't name exactly one barangay.
+export function toBarangayLocation(text) {
+  const parts = String(text || "").split(",").map((part) => part.trim().toLowerCase());
+  const found = VERUELA_BARANGAYS.filter((b) => parts.includes(b.name.toLowerCase()));
+  return found.length === 1 ? barangayLocation(found[0].name) : "";
+}
+
 // Purok choices on the profile. A generic numbered list until the official
 // per-barangay list is available — "Other" lets a farmer type theirs.
 // Mirrors backend/utils/veruelaPlaces.js.

@@ -1,8 +1,8 @@
 const db = require("../config/db");
-const { parseAutoCheck } = require("../utils/autoCheck");
+const { isAutoVerified, parseAutoCheck } = require("../utils/autoCheck");
 const { createNotification } = require("../utils/notify");
 const { getSystemSettings } = require("../utils/systemSettings");
-const { withSignedUrls } = require("../utils/privateFiles");
+const { withSignedUrls, deletePrivateFiles } = require("../utils/privateFiles");
 
 const getAdminUsers = async (req, res) => {
   try {
@@ -69,7 +69,7 @@ const getAdminUsers = async (req, res) => {
 const deleteUser = async (req, res) => {
   try {
     const [[user]] = await db.query(
-      "SELECT id FROM users WHERE id = ? AND role NOT IN ('admin', 'mao_staff')",
+      "SELECT id, verification_document FROM users WHERE id = ? AND role NOT IN ('admin', 'mao_staff')",
       [req.params.id]
     );
 
@@ -88,6 +88,9 @@ const deleteUser = async (req, res) => {
       }
       throw error;
     }
+
+    deletePrivateFiles(user.verification_document);
+    await db.query("DELETE FROM document_fingerprints WHERE user_id = ?", [user.id]);
 
     res.json({ message: "User deleted successfully" });
   } catch (error) {
@@ -144,15 +147,9 @@ const REJECT_REASON_MAX_LENGTH = 500;
 
 // MAO staff review farmers who submitted documents; the Super Admin can
 // also verify a farmer directly, as before.
-// Verified by the automatic checks, and not looked at by MAO yet.
-const isAutoVerified = (user) =>
-  user.verification_status === "Approved" &&
-  !user.verification_reviewed_by &&
-  parseAutoCheck(user.auto_check)?.result === "passed";
-
 const findFarmerToReview = async (req) => {
   const [[user]] = await db.query(
-    "SELECT id, full_name, verification_status, verification_reviewed_by, is_verified, auto_check FROM users WHERE id = ? AND role = 'farmer'",
+    "SELECT id, full_name, verification_status, verification_reviewed_by, is_verified, auto_check, verification_document FROM users WHERE id = ? AND role = 'farmer'",
     [req.params.id]
   );
 
@@ -165,18 +162,26 @@ const findFarmerToReview = async (req) => {
   return { user };
 };
 
+const CHANGED_MESSAGE = "This verification just changed. Please reload the page and check it again.";
+
 const verifyUser = async (req, res) => {
   try {
     const { user, error } = await findFarmerToReview(req);
     if (error) return res.status(error.status).json({ message: error.message });
 
-    await db.query(
+    if (!user.verification_document) {
+      return res.status(409).json({ message: "This farmer hasn't submitted an ID and barangay certificate yet" });
+    }
+
+    // Not if they changed since they were opened.
+    const [updated] = await db.query(
       `UPDATE users
        SET is_verified = 1, verification_status = 'Approved', verification_note = NULL,
            verification_reviewed_by = ?, verification_reviewed_at = NOW()
-       WHERE id = ?`,
-      [req.user.id, user.id]
+       WHERE id = ? AND verification_status <=> ? AND verification_document <=> ?`,
+      [req.user.id, user.id, user.verification_status, user.verification_document]
     );
+    if (!updated.affectedRows) return res.status(409).json({ message: CHANGED_MESSAGE });
 
     res.json({ message: "Farmer verified successfully" });
   } catch (error) {
@@ -200,13 +205,14 @@ const rejectVerification = async (req, res) => {
     const { user, error } = await findFarmerToReview(req);
     if (error) return res.status(error.status).json({ message: error.message });
 
-    await db.query(
+    const [updated] = await db.query(
       `UPDATE users
        SET is_verified = 0, verification_status = 'Rejected', verification_note = ?,
            verification_reviewed_by = ?, verification_reviewed_at = NOW()
-       WHERE id = ?`,
-      [reason, req.user.id, user.id]
+       WHERE id = ? AND verification_status <=> ? AND verification_document <=> ?`,
+      [reason, req.user.id, user.id, user.verification_status, user.verification_document]
     );
+    if (!updated.affectedRows) return res.status(409).json({ message: CHANGED_MESSAGE });
 
     // A farmer who lost their verification can't keep selling.
     if (user.is_verified) {

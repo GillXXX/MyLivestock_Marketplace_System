@@ -100,7 +100,7 @@ test("editing: unsaved changes are restored over the saved listing", async () =>
 
   await waitFor(() => expect(field(container, "breed")).toHaveValue("Duroc"));
   expect(field(container, "price")).toHaveValue(8000);
-  expect(field(container, "location")).toHaveValue("Poblacion");
+  expect(field(container, "location")).toHaveValue("Poblacion, Veruela, Agusan del Sur");
 });
 
 test("editing with an open deal keeps the server's price, unit and weight", async () => {
@@ -124,4 +124,22 @@ test("a draft for one listing doesn't appear on another", async () => {
 
   await waitFor(() => expect(field(container, "breed")).toHaveValue("Landrace"));
   expect(screen.queryByText(/We restored/)).not.toBeInTheDocument();
+});
+
+test("the location starts on the farmer's barangay without counting as an edit", async () => {
+  global.fetch = jest.fn(() =>
+    Promise.resolve({ ok: true, json: () => Promise.resolve({ is_verified: true, barangay: "Binongan" }) })
+  );
+  const { container } = await visit("/post");
+  expect(field(container, "location")).toHaveValue("Binongan, Veruela, Agusan del Sur");
+  expect(loadListingDraft(undefined)).toBeNull();
+});
+
+test.each([
+  ["Purok 3, Anitap, Veruela", "Anitap, Veruela, Agusan del Sur"],
+  ["Veruela", ""],
+])("an old typed location (%s) opens on its barangay, or asks for one", async (location, expected) => {
+  mockServer({ ...LISTING, location });
+  const { container } = await visit("/edit/5");
+  expect(field(container, "location")).toHaveValue(expected);
 });

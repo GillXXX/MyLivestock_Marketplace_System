@@ -93,6 +93,7 @@ const collectDocuments = (req, existing) => {
 };
 const { getCategory, isValidUnit } = require("../utils/productCatalog");
 const { TEXT_LIMITS, tooLong } = require("../utils/validators");
+const { cleanListingLocation } = require("../utils/veruelaPlaces");
 const { FULFILLMENT_OPTIONS } = require("../utils/dealTerms");
 
 // Shared create/update validation. Live animals need breed, age, weight
@@ -103,10 +104,15 @@ const validateListingInput = (body) => {
   const livestockType = (body.livestockType || "").trim();
   const category = getCategory(livestockType, body.category);
   const unit = body.unit || (category === "livestock" ? "head" : "kg");
-  const { breed, age, weight, price, quantity, healthStatus, location } = body;
+  const { breed, age, weight, price, quantity, healthStatus } = body;
 
-  if (!livestockType || !price || !quantity || !location) {
+  if (!livestockType || !price || !quantity || !body.location) {
     return { error: "Please fill in all required fields" };
+  }
+
+  const location = cleanListingLocation(body.location);
+  if (!location) {
+    return { error: "Please choose the barangay where this is located" };
   }
 
   if (livestockType.length > 50) {
@@ -118,7 +124,6 @@ const validateListingInput = (body) => {
     tooLong(age, TEXT_LIMITS.age, "Age") ||
     tooLong(weight, TEXT_LIMITS.weight, "Size / weight") ||
     tooLong(healthStatus, TEXT_LIMITS.healthStatus, category === "product" ? "Condition" : "Health status") ||
-    tooLong(location, TEXT_LIMITS.location, "Location") ||
     tooLong(body.description, TEXT_LIMITS.description, "Description");
   if (lengthError) {
     return { error: lengthError };
@@ -198,6 +203,17 @@ const getActiveDocumentRequirement = async (type, category) => {
   return settings.document_verification === 0 ? null : getDocumentRequirement(type, category);
 };
 
+// Only verified farmers sell. Sends the refusal and returns true otherwise.
+const refuseUnverified = async (farmerId, res) => {
+  const [[account]] = await db.query("SELECT is_verified FROM users WHERE id = ?", [farmerId]);
+  if (account?.is_verified) return false;
+  res.status(403).json({
+    message:
+      "Your account must be verified before you can post a listing. Submit your verification documents in your profile.",
+  });
+  return true;
+};
+
 const getDefaultListingStatus = async () => {
   const settings = await getSystemSettings();
   return DEFAULT_STATUS_MAP[settings.default_listing_status] || "Pending";
@@ -265,17 +281,7 @@ const createListing = async (req, res) => {
       fulfillmentOptions,
     } = input;
 
-    const [[farmerAccount]] = await db.query(
-      "SELECT is_verified FROM users WHERE id = ?",
-      [farmerId]
-    );
-
-    if (!farmerAccount?.is_verified) {
-      return res.status(403).json({
-        message:
-          "Your account must be verified before you can post a listing. Submit your verification documents in your profile.",
-      });
-    }
+    if (await refuseUnverified(farmerId, res)) return;
 
     const uploadedImage = req.files?.image?.[0];
     const finalImageUrl = uploadedImage
@@ -426,7 +432,8 @@ const updateListing = async (req, res) => {
     const { id } = req.params;
 
     const [existingRows] = await db.query(
-      `SELECT image_url, documents, status, livestock_type, unit, price, weight, ${VHC_COLUMNS.join(", ")}
+      `SELECT image_url, documents, status, livestock_type, unit, price, weight, quantity, reviewed_by, auto_check,
+        ${VHC_COLUMNS.join(", ")}
        FROM livestock_listings WHERE id = ? AND farmer_id = ?`,
       [id, farmerId]
     );
@@ -434,6 +441,8 @@ const updateListing = async (req, res) => {
     if (existingRows.length === 0) {
       return res.status(404).json({ message: "Listing not found" });
     }
+
+    if (await refuseUnverified(farmerId, res)) return;
 
     const { description, imageUrl } = req.body;
     const input = validateListingInput(req.body);
@@ -610,6 +619,8 @@ const updateListingVhc = async (req, res) => {
       return res.status(400).json({ message: `Farm products don't need a ${VHC_LABEL}` });
     }
 
+    if (await refuseUnverified(farmerId, res)) return;
+
     // Back to Pending would let a sold-out listing be approved with no stock.
     if (listing.status === "Sold") {
       return res.status(409).json({
@@ -710,6 +721,8 @@ const publishListing = async (req, res) => {
     if (!listing) {
       return res.status(404).json({ message: "Listing not found" });
     }
+
+    if (await refuseUnverified(farmerId, res)) return;
 
     if (listing.status !== "Draft") {
       return res.status(400).json({ message: "Only draft listings can be published" });

@@ -170,7 +170,7 @@ test("a listing the system rejected is never published by just saving it", async
   db.respond = (sql) => {
     if (sql.includes("FROM livestock_listings")) return [[row]];
     if (sql.includes("system_settings")) return [[{ default_listing_status: "Auto Approved", document_verification: 1 }]];
-    if (sql.includes("FROM users")) return [[{ full_name: "Juan" }]];
+    if (sql.includes("FROM users")) return [[{ full_name: "Juan", is_verified: 1 }]];
     if (sql.trim().startsWith("SELECT")) return [[{ n: 0 }]];
     return [{ affectedRows: 1 }];
   };
@@ -185,7 +185,7 @@ test("a listing the system rejected is never published by just saving it", async
   const write = db.queries.find((q) => q.sql.trim().startsWith("UPDATE livestock_listings"));
   assert.ok(write.params.includes("Pending"));
   // Unchanged, so it's an appeal and isn't checked again.
-  assert.equal(db.queries.some((q) => q.sql.includes("auto_check")), false);
+  assert.equal(db.queries.some((q) => q.sql.includes("SET auto_check")), false);
 });
 
 test("farmers don't see references to other farmers' records", () => {
@@ -215,7 +215,7 @@ test("a veterinarian needs a full name and a numeric license", async () => {
 });
 
 const USER = { full_name: "Juan P. Dela Cruz", barangay: "Poblacion", verification_document: "[]" };
-const ID_TEXT = { status: "read", text: "REPUBLIKA NG PILIPINAS\n1234-5678-9012-3456\nDELA CRUZ, JUAN" };
+const ID_TEXT = { status: "read", text: "REPUBLIKA NG PILIPINAS\nPHILIPPINE IDENTIFICATION CARD\n1234-5678-9012-3456\nDELA CRUZ, JUAN" };
 const isoDay = (days) => new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
 const CERT_TEXT = {
   status: "read",
@@ -231,6 +231,12 @@ test("an account isn't approved when anything differs, or MAO or a copy was invo
   const attempts = [
     [{ ...ID_TEXT, text: "PILIPINAS DELA CRUZ, PEDRO" }, CERT_TEXT, {}],
     [{ ...ID_TEXT, text: "DELA CRUZ, JUAN" }, CERT_TEXT, {}],
+    // The father's or son's ID, a certificate sent as the ID, and a
+    // certificate for someone else that only has the words of the name.
+    [{ ...ID_TEXT, text: ID_TEXT.text + " SR." }, CERT_TEXT, {}],
+    [ID_TEXT, CERT_TEXT, { full_name: "Juan Dela Cruz Jr." }],
+    [{ ...ID_TEXT, text: CERT_TEXT.text + " 1234-5678-9012-3456" }, CERT_TEXT, {}],
+    [ID_TEXT, { ...CERT_TEXT, text: CERT_TEXT.text.replace("JUAN P. DELA CRUZ", "JUAN SANTOS, child of PEDRO DELA CRUZ,") }, {}],
     [ID_TEXT, { ...CERT_TEXT, text: CERT_TEXT.text.replace("Poblacion", "Binongan") }, {}],
     [ID_TEXT, { status: "unavailable" }, {}],
     [ID_TEXT, { ...CERT_TEXT, text: CERT_TEXT.text.replace(isoDay(10), isoDay(250)) }, {}],
@@ -329,4 +335,12 @@ test("details are found however they're written, but never partly", () => {
   assert.equal(hasNumber("1", "1"), false);
   assert.equal(hasName("JUANITO DELA CRUZ", "Juan Dela Cruz"), false);
   assert.ok(hasName("PEÑA, NIÑO", "Nino Pena"));
+});
+
+test("editing a listing reads everything it decides with", async () => {
+  db.respond = () => [[]];
+  await updateListing({ user: { id: 10 }, params: { id: "500" }, body: {}, files: {} }, fakeRes());
+  for (const column of ["quantity", "reviewed_by", "auto_check", "status", "documents"]) {
+    assert.match(db.queries[0].sql, new RegExp(column));
+  }
 });

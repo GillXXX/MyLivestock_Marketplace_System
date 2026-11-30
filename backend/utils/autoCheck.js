@@ -55,6 +55,12 @@ const parseAutoCheck = (value) => {
   }
 };
 
+// Verified by the automatic checks, and not looked at by MAO yet.
+const isAutoVerified = (user) =>
+  user.verification_status === "Approved" &&
+  !user.verification_reviewed_by &&
+  parseAutoCheck(user.auto_check)?.result === "passed";
+
 const publicAutoCheck = (value) => {
   const parsed = parseAutoCheck(value);
   return (
@@ -491,13 +497,13 @@ const autoCheckAccount = async (userId, { governmentId, barangayCertificate, rsb
       checks.push(
         await checkContent("Government ID content", idFile.file?.path, [
           ["the title of a government ID", match.looksLikeId],
-          ["your full name", (text) => match.hasName(text, user?.full_name)],
+          ["your full name", (text) => match.hasOwnName(text, user?.full_name)],
           ["an ID number", (text) => match.findIdNumbers(text).length > 0],
           ["an expiry date that hasn't passed", (text) => match.isCurrentId(text, today())],
         ], (text) => { idText = text; }),
         await checkContent("Barangay certificate content", certFile.file?.path, [
           ["the title of a barangay certificate", match.looksLikeBarangayCertificate],
-          ["your full name", (text) => match.hasName(text, user?.full_name)],
+          ["your full name", (text) => match.hasNameTogether(text, user?.full_name)],
           ["Veruela", (text) => match.hasPhrase(text, "Veruela")],
           ["your barangay", (text) => match.hasPhrase(text, user?.barangay)],
           ["a date within the last 6 months", (text) => match.isRecent(text, monthsAgo(CERTIFICATE_MONTHS), today())],
@@ -553,6 +559,7 @@ const autoCheckAccount = async (userId, { governmentId, barangayCertificate, rsb
 module.exports = {
   normalizePrc,
   sameName,
+  isAutoVerified,
   parseAutoCheck,
   publicAutoCheck,
   rememberListingFiles,

@@ -33,6 +33,7 @@ function FarmerVerificationQueue() {
   const [farmers, setFarmers] = useState([]);
   // Verified by the automatic checks; MAO can confirm or take that back.
   const [autoVerified, setAutoVerified] = useState([]);
+  const [opened, setOpened] = useState(new Set());
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [busyId, setBusyId] = useState(null);
@@ -62,6 +63,17 @@ function FarmerVerificationQueue() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Approving means having looked: the first click opens the documents.
+  const approve = (farmer) => {
+    if (!opened.has(farmer.id) && parseDocs(farmer.verification_document).length) open(farmer, 0);
+    else review(farmer, "approve");
+  };
+
+  const open = (farmer, index) => {
+    setOpened((prev) => new Set(prev).add(farmer.id));
+    setViewing({ farmer, index });
+  };
 
   const review = async (farmer, action, reason) => {
     setBusyId(farmer.id);
@@ -166,7 +178,7 @@ function FarmerVerificationQueue() {
                         key={doc.type}
                         type="button"
                         className="farmer-queue-doc"
-                        onClick={() => setViewing({ farmer, index })}
+                        onClick={() => open(farmer, index)}
                       >
                         <FileText size={14} />
                         {doc.type}
@@ -180,7 +192,7 @@ function FarmerVerificationQueue() {
                     type="button"
                     className="approve"
                     disabled={busyId === farmer.id}
-                    onClick={() => review(farmer, "approve")}
+                    onClick={() => approve(farmer)}
                   >
                     <UserCheck size={15} />
                     {farmer.verification_status === "Approved" ? "Confirm" : "Approve"}
@@ -213,6 +225,8 @@ function FarmerVerificationQueue() {
           status={viewing.farmer.verification_status || "Pending"}
           autoCheck={viewing.farmer.auto_check}
           details={[
+            { label: "Name must be", value: viewing.farmer.full_name },
+            { label: "Barangay must be", value: viewing.farmer.barangay },
             { label: "RSBSA number (not compared with the RSBSA registry)", value: viewing.farmer.rsbsa_number },
             {
               label: "Address",

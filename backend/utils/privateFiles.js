@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const fs = require("fs");
 const path = require("path");
 
 // Farmers' verification documents (government ID, barangay certificate)
@@ -79,7 +80,20 @@ const withSignedDocuments = (documents) => {
   }
 };
 
+// The private files a users.verification_document refers to are replaced
+// or their account is deleted: an ID isn't kept longer than needed.
+const deletePrivateFiles = (verificationDocument) => {
+  try {
+    for (const { file } of JSON.parse(verificationDocument || "[]")) {
+      if (PRIVATE_FILENAME.test(file || "")) fs.unlink(privateFilePath(file), () => {});
+    }
+  } catch (error) {
+    console.error("Delete private files error:", error.message);
+  }
+};
+
 module.exports = {
+  deletePrivateFiles,
   privateFileUrl,
   withSignedDocuments,
   PRIVATE_UPLOAD_DIR,

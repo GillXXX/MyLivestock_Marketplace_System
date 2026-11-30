@@ -10,11 +10,37 @@ const plain = (text) =>
 
 const words = (text) => plain(text).split(/[^A-Z0-9]+/).filter(Boolean);
 
-// Every word of the name is there, ignoring titles and middle initials.
+const SUFFIXES = ["JR", "SR", "II", "III", "IV"];
+const nameWords = (name) => words(name).filter((word) => word.length > 1 && !["DR", "DRA", "DOC", "DVM"].includes(word));
+
+// Every word of the name is there, "Jr." included, ignoring titles and
+// middle initials.
 const hasName = (text, name) => {
-  const wanted = words(name).filter((word) => word.length > 1 && !["DR", "DRA", "DOC", "DVM", "JR", "SR"].includes(word));
+  const wanted = nameWords(name);
   const found = new Set(words(text));
-  return wanted.length >= 2 && wanted.every((word) => found.has(word));
+  return wanted.filter((word) => !SUFFIXES.includes(word)).length >= 2 && wanted.every((word) => found.has(word));
+};
+
+// The name on a person's own ID: a Jr. or Sr. there that the account
+// doesn't have is their father or son.
+const hasOwnName = (text, name) => {
+  const found = words(text);
+  const wanted = nameWords(name);
+  return hasName(text, name) && SUFFIXES.every((suffix) => wanted.includes(suffix) === found.includes(suffix));
+};
+
+// The words of the name next to each other, for a document that names
+// other people too. A suffix beside it has to match as well.
+const hasNameTogether = (text, name) => {
+  const wanted = nameWords(name);
+  if (wanted.filter((word) => !SUFFIXES.includes(word)).length < 2) return false;
+  const found = words(text).filter((word) => word.length > 1);
+  return found.some((_, i) => {
+    const part = found.slice(i, i + wanted.length);
+    if (!wanted.every((word) => part.includes(word))) return false;
+    const next = found[i + wanted.length];
+    return !SUFFIXES.includes(next) || wanted.includes(next);
+  });
 };
 
 // The number as a whole, however it's spaced or dashed. Too short a number
@@ -100,13 +126,14 @@ const hasPhrase = (text, phrase) => {
   return Boolean(wanted) && ` ${words(text).join(" ")} `.includes(` ${wanted} `);
 };
 
-const looksLikeId = (text) =>
-  /PHILIPPINE|PILIPINAS|PHILSYS|PHILHEALTH|DRIVER|LICENSE|UMID|SOCIAL SECURITY|VOTER|POSTAL|PASSPORT|SENIOR CITIZEN|PROFESSIONAL/.test(
-    plain(text)
-  );
-
 const looksLikeBarangayCertificate = (text) =>
   /BARANGAY|BRGY/.test(plain(text)) && /CERTIF|CLEARANCE|RESIDENCY/.test(plain(text));
+
+const looksLikeId = (text) =>
+  /PHILIPPINE IDENTIFICATION|PAMBANSANG PAGKAKAKILANLAN|PHILSYS|PHILHEALTH|DRIVER'?S? LICEN[SC]E|UMID|UNIFIED MULTI|SOCIAL SECURITY|VOTER|POSTAL|PASSPORT|PASAPORTE|SENIOR CITIZEN|PROFESSIONAL IDENTIFICATION/.test(
+    plain(text)
+  ) && !looksLikeBarangayCertificate(text);
+
 
 const looksLikeVhc = (text) => /VETERINAR/.test(plain(text)) && /HEALTH/.test(plain(text)) && /CERTIFICATE/.test(plain(text));
 
@@ -135,6 +162,8 @@ const hasAnimal = (text, type) => {
 
 module.exports = {
   hasName,
+  hasOwnName,
+  hasNameTogether,
   hasNumber,
   hasDate,
   hasPhrase,

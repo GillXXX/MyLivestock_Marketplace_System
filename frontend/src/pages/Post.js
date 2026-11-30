@@ -57,6 +57,7 @@ import {
   validateVhcFile,
   vhcFromListing,
 } from "../utils/vhc";
+import { VERUELA_BARANGAYS, barangayLocation, toBarangayLocation } from "../utils/veruelaGeo";
 import "./Post.css";
 
 const EMPTY_FORM = {
@@ -134,6 +135,7 @@ function Post() {
     if (!draft) return;
 
     const formFromDraft = { ...start.formData, ...draft.formData };
+    formFromDraft.location = toBarangayLocation(formFromDraft.location);
     if (locked) {
       DEAL_LOCKED_FIELDS.forEach((field) => (formFromDraft[field] = start.formData[field]));
     }
@@ -219,7 +221,7 @@ function Post() {
           price: data.price || "",
           quantity: data.quantity || "",
           healthStatus: data.health_status || "",
-          location: data.location || "",
+          location: toBarangayLocation(data.location),
           fulfillmentOptions: data.fulfillment_options || "both",
           description: data.description || "",
           imageUrl: "",
@@ -268,6 +270,11 @@ function Post() {
 
         if (res.ok) {
           setIsVerified(Boolean(data.is_verified));
+
+          // Starts on the farmer's own barangay; another can be chosen.
+          const location = toBarangayLocation(data.barangay);
+          original.current = { ...original.current, formData: { ...original.current.formData, location } };
+          setFormData((prev) => (prev.location ? prev : { ...prev, location }));
           setDocumentsRequired(data.documentsRequired !== false);
         }
       } catch (error) {
@@ -933,20 +940,23 @@ function Post() {
           </div>
 
           <div className="form-group full-width">
-            <label>Farm Location</label>
+            <label htmlFor="listing-location">Location (Barangay in Veruela)</label>
 
             <div className="input-wrapper">
               <MapPin size={18} />
 
-              <input
+              <select
+                id="listing-location"
                 name="location"
-                maxLength={150}
-                type="text"
-                placeholder="Veruela, Agusan del Sur"
                 value={formData.location}
                 onChange={handleChange}
                 required
-              />
+              >
+                <option value="">Choose the barangay</option>
+                {VERUELA_BARANGAYS.map(({ name }) => (
+                  <option key={name} value={barangayLocation(name)}>{name}</option>
+                ))}
+              </select>
             </div>
           </div>
 

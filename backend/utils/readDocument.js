@@ -7,6 +7,8 @@ const TIMEOUT_MS = 45 * 1000;
 const IDLE_MS = 60 * 1000;
 const MIN_LETTERS = 25;
 const MIN_CONFIDENCE = 35;
+// Text read the right way up; a page read upside down gives 30 to 55.
+const SURE_CONFIDENCE = 75;
 
 let worker = null;
 let idleTimer = null;
@@ -43,10 +45,18 @@ const recognize = async (file) => {
     .png()
     .toBuffer();
 
-  const { data } = await (await getWorker()).recognize(image);
-  const letters = (data.text.match(/[A-Za-z]/g) || []).length;
-  if (letters < MIN_LETTERS || data.confidence < MIN_CONFIDENCE) return { status: "unreadable" };
-  return { status: "read", text: data.text };
+  // A photo taken sideways or upside down doesn't always say so, and read
+  // that way it still gives letters, so the clearest reading is the one used.
+  let best = null;
+  const ocr = await getWorker();
+  for (const angle of [0, 90, 270, 180]) {
+    const { data } = await ocr.recognize(angle ? await sharp(image).rotate(angle).toBuffer() : image);
+    const letters = (data.text.match(/[A-Za-z]/g) || []).length;
+    if (letters < MIN_LETTERS || data.confidence < MIN_CONFIDENCE) continue;
+    if (!best || data.confidence > best.confidence) best = { text: data.text, confidence: data.confidence };
+    if (best.confidence >= SURE_CONFIDENCE) break;
+  }
+  return best ? { status: "read", text: best.text } : { status: "unreadable" };
 };
 
 const withTimeout = (promise) => {

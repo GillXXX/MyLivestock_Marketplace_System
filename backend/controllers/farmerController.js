@@ -1,6 +1,6 @@
 const db = require("../config/db");
 const bcrypt = require("bcryptjs");
-const { autoCheckAccount, publicAutoCheck } = require("../utils/autoCheck");
+const { autoCheckAccount, isAutoVerified, publicAutoCheck } = require("../utils/autoCheck");
 const { createNotification } = require("../utils/notify");
 const { getFileUrl } = require("../middleware/uploadMiddleware");
 const {
@@ -13,8 +13,8 @@ const {
   closeOrderAndReturnStock,
   autoApproveExpiredCancellations,
 } = require("../utils/orderStock");
-const { buildAddress, cleanAddressParts } = require("../utils/veruelaPlaces");
-const { storedFileRef } = require("../utils/privateFiles");
+const { barangayLocation, buildAddress, cleanAddressParts } = require("../utils/veruelaPlaces");
+const { storedFileRef, deletePrivateFiles } = require("../utils/privateFiles");
 const { getSystemSettings } = require("../utils/systemSettings");
 const { VHC_COLUMNS, withVhc } = require("../utils/vhc");
 
@@ -311,7 +311,7 @@ exports.updateFarmerProfile = async (req, res) => {
 
     const { error, fields } = pickProfileFields(
       req.body,
-      ["phone", "location", "about"],
+      ["phone", "about"],
       [
         ["farm_lat", 90],
         ["farm_lng", 180],
@@ -322,14 +322,54 @@ exports.updateFarmerProfile = async (req, res) => {
       return res.status(400).json({ message: error });
     }
 
-    // Barangay / purok / sitio come from dropdowns; the readable farm
-    // address is built from them so every farmer's is written the same way.
+    // The name is what the ID was checked against.
+    if (fields.full_name !== undefined) {
+      const [[current]] = await db.query("SELECT full_name, is_verified, verification_status FROM users WHERE id = ?", [
+        userId,
+      ]);
+      if (
+        current &&
+        current.full_name !== fields.full_name &&
+        (current.is_verified || current.verification_status === "Pending")
+      ) {
+        return res.status(409).json({
+          message: "Your name can't be changed while your account is verified or being reviewed. Please contact MAO.",
+        });
+      }
+    }
+
+    // Barangay / purok / sitio come from dropdowns; the location and farm
+    // address are built from them so every farmer's is written the same way.
     if (req.body.barangay !== undefined) {
       const address = cleanAddressParts(req.body);
       if (address.error) {
         return res.status(400).json({ message: address.error });
       }
-      Object.assign(fields, address, { farm_location: buildAddress(address) });
+      Object.assign(fields, address, {
+        location: barangayLocation(address.barangay),
+        farm_location: buildAddress(address),
+      });
+
+      // The barangay is part of what's verified.
+      const [[account]] = await db.query(
+        "SELECT full_name, barangay, is_verified, verification_status FROM users WHERE id = ?",
+        [userId]
+      );
+      if (account && account.barangay && account.barangay !== address.barangay) {
+        if (account.verification_status === "Pending") {
+          return res.status(409).json({
+            message: "Your barangay can't be changed while your verification documents are being reviewed",
+          });
+        }
+        if (account.is_verified) {
+          await createNotification(
+            "Verification Request",
+            "Verified farmer changed barangay",
+            `${account.full_name} moved from ${account.barangay} to ${address.barangay}. Their certificate is for the old barangay.`,
+            userId
+          );
+        }
+      }
     }
 
     if (req.file) {
@@ -668,18 +708,39 @@ exports.submitVerification = async (req, res) => {
       });
     }
 
+    if (String(req.body?.certified) !== "1") {
+      return res.status(400).json({
+        message: "Please confirm that the documents are yours and that they may be checked",
+      });
+    }
+
+    const [[account]] = await db.query(
+      "SELECT full_name, barangay, is_verified, verification_status, verification_document FROM users WHERE id = ?",
+      [farmerId]
+    );
+    if (!account?.barangay) {
+      return res.status(400).json({ message: "Please set your barangay in your profile first" });
+    }
+    if (account.is_verified) {
+      return res.status(409).json({ message: "Your account is already verified" });
+    }
+
     const documentsJson = JSON.stringify([
       { type: "Government ID", ...storedFileRef(govId, getFileUrl, req) },
       { type: "Barangay Certificate", ...storedFileRef(barangayCert, getFileUrl, req) },
     ]);
 
-    await db.query(
+    const [submitted] = await db.query(
       `UPDATE users
        SET verification_document = ?, verification_status = 'Pending', verification_note = NULL, verification_submitted_at = NOW(),
            rsbsa_number = ?
-       WHERE id = ?`,
+       WHERE id = ? AND is_verified = 0 AND (verification_status IS NULL OR verification_status <> 'Pending')`,
       [documentsJson, rsbsaNumber || null, farmerId]
     );
+    if (!submitted.affectedRows) {
+      return res.status(409).json({ message: "Your documents are already waiting for review" });
+    }
+    deletePrivateFiles(account.verification_document);
 
     const { rejected, approved } = await autoCheckAccount(farmerId, {
       governmentId: govId,
@@ -695,12 +756,10 @@ exports.submitVerification = async (req, res) => {
       });
     }
 
-    const [[farmer]] = await db.query("SELECT full_name FROM users WHERE id = ?", [farmerId]);
-
     await createNotification(
       "Verification Request",
       "Farmer verification submitted",
-      `${farmer.full_name} submitted documents for account verification.`,
+      `${account.full_name} submitted documents for account verification.`,
       farmerId
     );
 
@@ -715,6 +774,34 @@ exports.submitVerification = async (req, res) => {
 // "which notifications exist" logic can't drift between the two.
 async function buildFarmerNotifications(farmerId) {
     const notifications = [];
+
+    const [[account]] = await db.query(
+      `SELECT verification_status, verification_note, verification_submitted_at, verification_reviewed_at,
+              verification_reviewed_by, auto_check
+       FROM users WHERE id = ?`,
+      [farmerId]
+    );
+    const submittedAt = account?.verification_submitted_at;
+    if (submittedAt && ["Pending", "Approved", "Rejected"].includes(account.verification_status)) {
+      const reviewed = account.verification_reviewed_at;
+      notifications.push({
+        // A new result is a new notification, unread again.
+        id: `V-${new Date(submittedAt).getTime()}-${account.verification_status}`,
+        type: "Account Verification",
+        title: {
+          Pending: "Verification documents submitted",
+          Approved: "Account verified",
+          Rejected: "Verification rejected",
+        }[account.verification_status],
+        message: {
+          Pending: "Your ID and barangay certificate are waiting for MAO's review.",
+          Approved: `${isAutoVerified(account) ? "The system" : "MAO"} verified your account. You can post listings.`,
+          Rejected: `Reason: ${account.verification_note || "not given"}. Submit your documents again in your profile.`,
+        }[account.verification_status],
+        time: reviewed && new Date(reviewed) > new Date(submittedAt) ? reviewed : submittedAt,
+        status: account.verification_status === "Pending" ? "Read" : "Unread",
+      });
+    }
 
     const [listings] = await db.query(
       `

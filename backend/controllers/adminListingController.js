@@ -64,6 +64,16 @@ const setListingReviewStatus = async (listingId, status, reviewNote, reviewerId)
     return { status: 400, message: "Invalid listing status" };
   }
 
+  if (status === "Available") {
+    const [[owner]] = await db.query(
+      "SELECT u.is_verified FROM livestock_listings l JOIN users u ON u.id = l.farmer_id WHERE l.id = ?",
+      [listingId]
+    );
+    if (owner && !owner.is_verified) {
+      return { status: 409, message: "This farmer's account isn't verified, so the listing can't be published" };
+    }
+  }
+
   const [result] =
     reviewNote === undefined
       ? await db.query(
