@@ -1,4 +1,5 @@
 const db = require("../config/db");
+const { withTravelPermitLink } = require("../utils/travelPermit");
 const bcrypt = require("bcryptjs");
 const { autoCheckAccount, isAutoVerified, publicAutoCheck } = require("../utils/autoCheck");
 const { createNotification } = require("../utils/notify");
@@ -418,6 +419,10 @@ exports.getFarmerTransactions = async (req, res) => {
         t.offer_by,
         t.terms_agreed_at,
         t.actual_weight_kg,
+        t.travel_scope,
+        t.travel_destination,
+        t.travel_permit_file,
+        t.travel_permit_uploaded_at,
         l.price AS listing_price,
         l.weight AS listing_weight,
         l.livestock_type,
@@ -470,7 +475,7 @@ exports.getFarmerTransactions = async (req, res) => {
     );
 
     res.json({
-      transactions,
+      transactions: transactions.map(withTravelPermitLink),
       stats: {
         totalTransactions: statsRows[0].totalTransactions || 0,
         pendingDeals: statsRows[0].pendingDeals || 0,

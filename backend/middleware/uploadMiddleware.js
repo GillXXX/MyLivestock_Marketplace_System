@@ -1,7 +1,7 @@
 const crypto = require("crypto");
 const fs = require("fs");
 const multer = require("multer");
-const { PRIVATE_UPLOAD_DIR } = require("../utils/privateFiles");
+const { PRIVATE_UPLOAD_DIR, PUBLIC_UPLOAD_DIR } = require("../utils/storage");
 const { VHC_LABEL, VHC_MIME_TYPES } = require("../utils/vhc");
 
 const MAX_FILE_SIZE_BYTES = 8 * 1024 * 1024; // 8MB per file
@@ -113,7 +113,8 @@ if (s3Enabled) {
 } else {
   storage = multer.diskStorage({
     destination: (req, file, cb) => {
-      cb(null, "uploads/");
+      fs.mkdirSync(PUBLIC_UPLOAD_DIR, { recursive: true });
+      cb(null, PUBLIC_UPLOAD_DIR);
     },
     filename: generateKey,
   });
@@ -176,7 +177,10 @@ const listingUpload = s3Enabled
   : multer({
       storage: multer.diskStorage({
         destination: (req, file, cb) => {
-          if (!file.fieldname.startsWith("doc_")) return cb(null, "uploads/");
+          if (!file.fieldname.startsWith("doc_")) {
+            fs.mkdirSync(PUBLIC_UPLOAD_DIR, { recursive: true });
+            return cb(null, PUBLIC_UPLOAD_DIR);
+          }
           fs.mkdirSync(PRIVATE_UPLOAD_DIR, { recursive: true });
           cb(null, PRIVATE_UPLOAD_DIR);
         },

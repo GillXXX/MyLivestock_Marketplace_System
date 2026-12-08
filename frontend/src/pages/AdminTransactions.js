@@ -24,6 +24,7 @@ import ProductTypeOptions, { matchesTypeFilter } from "../components/ProductType
 import { API_URL } from "../config";
 import { formatQuantity } from "../utils/productCatalog";
 import DealTermsSummary from "../components/DealTermsSummary";
+import TravelPermitPanel from "../components/TravelPermitPanel";
 import "./AdminTransactions.css";
 
 function AdminTransactions() {
@@ -289,6 +290,7 @@ function AdminTransactions() {
                       ₱{Number(trx.amount).toLocaleString()}
                       <small className="amount-qty">Qty: {formatQuantity(trx.quantity || 1, trx.unit)}</small>
                       <DealTermsSummary transaction={trx} />
+                      <TravelPermitPanel transaction={trx} compact />
                     </td>
 
                     <td>{new Date(trx.created_at).toLocaleDateString()}</td>

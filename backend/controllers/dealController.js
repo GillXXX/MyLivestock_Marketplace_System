@@ -407,3 +407,4 @@ exports.recordWeight = async (req, res) => {
 
 // Exported for tests.
 exports.validateOffer = validateOffer;
+exports.postDealMessage = postDealMessage;

@@ -220,7 +220,7 @@ function DocumentViewer({ title, owner, documents, startIndex = 0, details = [],
               </dl>
             )}
 
-            <AutoCheckList autoCheck={autoCheck} />
+            <AutoCheckList autoCheck={autoCheck} showRecommendation />
 
             {note && (
               <p className="docviewer-note">

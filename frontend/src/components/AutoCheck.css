@@ -89,3 +89,30 @@
   background: #fdecea;
   color: #b42318;
 }
+
+/* MAO: what the system recommends, above the list of checks. */
+.auto-check-recommendation {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  background: #fff7e0;
+  color: #6b4f00;
+}
+
+.auto-check-recommendation.passed {
+  background: #eaf6ee;
+  color: #0f3d2e;
+}
+
+.auto-check-recommendation.failed {
+  background: #fdecea;
+  color: #8a1c12;
+}
+
+.auto-check-recommendation span {
+  display: block;
+  font-size: 12px;
+  opacity: 0.85;
+}

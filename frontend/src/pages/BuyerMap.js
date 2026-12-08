@@ -279,7 +279,7 @@ function BuyerMap() {
             <span>${escapeHtml(formatPrice(item.price, item.unit))}</span>
             ${
               getDistanceKm(item) != null
-                ? `<span>${escapeHtml(formatDistance(getDistanceKm(item)))} from you</span>`
+                ? `<span>${escapeHtml(formatDistance(getDistanceKm(item), item.farm_location_approximate))} from you</span>`
                 : ""
             }
             ${
@@ -610,7 +610,7 @@ function BuyerMap() {
                             ) : (
                               getDistanceKm(item) != null && (
                                 <span className="distance-badge">
-                                  {formatDistance(getDistanceKm(item))}
+                                  {formatDistance(getDistanceKm(item), item.farm_location_approximate)}
                                 </span>
                               )
                             )}
@@ -782,7 +782,7 @@ function BuyerMap() {
                 {!trip && getDistanceKm(selectedListing) != null && (
                   <span className="distance-badge">
                     <Navigation size={12} />
-                    {formatDistance(getDistanceKm(selectedListing))}
+                    {formatDistance(getDistanceKm(selectedListing), selectedListing.farm_location_approximate)}
                   </span>
                 )}
               </div>

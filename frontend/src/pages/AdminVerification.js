@@ -23,7 +23,7 @@ import useGoBack from "../utils/useGoBack";
 import AdminStatCard from "../components/AdminStatCard";
 import FarmerVerificationQueue from "../components/FarmerVerificationQueue";
 import VeterinarianRegistry from "../components/VeterinarianRegistry";
-import { AutoCheckBadge } from "../components/AutoCheckList";
+import { AutoCheckBadge, suggestedRejectReason } from "../components/AutoCheckList";
 import DocumentViewer from "../components/DocumentViewer";
 import {
   DOCUMENT_TYPES,
@@ -148,7 +148,7 @@ function AdminVerification() {
 
   const openReject = (doc) => {
     setRejectTarget(doc);
-    setRejectReason("");
+    setRejectReason(suggestedRejectReason(doc.auto_check));
   };
 
   const submitReject = async (e) => {

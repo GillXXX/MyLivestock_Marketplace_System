@@ -99,41 +99,57 @@ const findDates = (text) => {
   return found;
 };
 
-// An ID that shows an expiry needs a date that hasn't passed; many
-// Philippine IDs show none.
-const isCurrentId = (text, today) =>
-  !/EXPIR|VALID UNTIL|VALID THRU/.test(plain(text)) || findDates(text).some((date) => date >= today);
-
 // Issued no earlier than `since`, so a date of birth doesn't count.
 const isRecent = (text, since, today) => findDates(text).some((date) => date >= since && date <= today);
-
-// ID numbers in a known format: National ID, driver's license, UMID,
-// passport, PhilHealth, SSS. Other cards give none and go to MAO.
-const ID_NUMBERS = [
-  /\b\d{4}[- ]\d{4}[- ]\d{4}[- ]\d{4}\b/g,
-  /\b[A-Z]\d{2}[- ]\d{2}[- ]\d{6}\b/g,
-  /\b\d{4}[- ]\d{7}[- ]\d\b/g,
-  /\b[A-Z]\d{7}[A-Z]\b/g,
-  /\b\d{2}[- ]\d{9}[- ]\d\b/g,
-  /\b\d{2}[- ]\d{7}[- ]\d\b/g,
-];
-const findIdNumbers = (text) => [
-  ...new Set(ID_NUMBERS.flatMap((pattern) => plain(text).match(pattern) || []).map((n) => n.replace(/[^A-Z0-9]/g, ""))),
-];
 
 const hasPhrase = (text, phrase) => {
   const wanted = words(phrase).join(" ");
   return Boolean(wanted) && ` ${words(text).join(" ")} `.includes(` ${wanted} `);
 };
 
+// The Philippine government IDs the system can check: what's printed on the
+// card, the number only that card has, and whether it always expires. A
+// foreign passport or license isn't one, nor is a card showing only another
+// card's number. Other valid IDs (postal, PRC, voter's, senior citizen)
+// give none and go to MAO.
+const PHILIPPINES = /REPUBLIKA NG PILIPINAS|REPUBLIC OF THE PHILIPPINES|P<PHL/;
+const PHILIPPINE_IDS = [
+  { title: /PHILIPPINE IDENTIFICATION|PAMBANSANG PAGKAKAKILANLAN|PHILSYS/, number: /\b\d{4}[- ]\d{4}[- ]\d{4}[- ]\d{4}\b/g },
+  { title: /DRIVER'?S? LICEN[SC]E/, number: /\b[A-Z]\d{2}[- ]\d{2}[- ]\d{6}\b/g, national: true, expires: true },
+  { title: /\bUMID\b|UNIFIED MULTI/, number: /\b\d{4}[- ]\d{7}[- ]\d\b/g, national: true },
+  { title: /PASSPORT|PASAPORTE/, number: /\b[A-Z]\d{7}[A-Z]\b/g, national: true, expires: true },
+  { title: /PHILHEALTH|PHILIPPINE HEALTH INSURANCE/, number: /\b\d{2}[- ]\d{9}[- ]\d\b/g },
+  { title: /SOCIAL SECURITY SYSTEM/, number: /\b\d{2}[- ]\d{7}[- ]\d\b/g, national: true },
+];
+
+// A school or company card may mention PhilHealth or SSS too.
+const isUnacceptedId = (text) =>
+  /\bSTUDENT\b|\bSCHOOL I\.?D\b|\bCOMPANY I\.?D\b|\bEMPLOYEE (?:I\.?D|NO|NUMBER)\b/.test(plain(text));
+
+const findPhilippineIds = (text) => {
+  const t = plain(text);
+  if (looksLikeBarangayCertificate(t) || isUnacceptedId(t)) return [];
+  return PHILIPPINE_IDS.filter(
+    (id) => id.title.test(t) && (!id.national || PHILIPPINES.test(t)) && t.match(id.number)
+  );
+};
+
+const isPhilippineId = (text) => findPhilippineIds(text).length > 0;
+
+const findIdNumbers = (text) => [
+  ...new Set(
+    findPhilippineIds(text).flatMap((id) => plain(text).match(id.number)).map((n) => n.replace(/[^A-Z0-9]/g, ""))
+  ),
+];
+
+// A license or passport, and any ID that shows an expiry, needs a date that
+// hasn't passed.
+const isCurrentId = (text, today) =>
+  (!findPhilippineIds(text).some((id) => id.expires) && !/EXPIR|VALID UNTIL|VALID THRU/.test(plain(text))) ||
+  findDates(text).some((date) => date >= today);
+
 const looksLikeBarangayCertificate = (text) =>
   /BARANGAY|BRGY/.test(plain(text)) && /CERTIF|CLEARANCE|RESIDENCY/.test(plain(text));
-
-const looksLikeId = (text) =>
-  /PHILIPPINE IDENTIFICATION|PAMBANSANG PAGKAKAKILANLAN|PHILSYS|PHILHEALTH|DRIVER'?S? LICEN[SC]E|UMID|UNIFIED MULTI|SOCIAL SECURITY|VOTER|POSTAL|PASSPORT|PASAPORTE|SENIOR CITIZEN|PROFESSIONAL IDENTIFICATION/.test(
-    plain(text)
-  ) && !looksLikeBarangayCertificate(text);
-
 
 const looksLikeVhc = (text) => /VETERINAR/.test(plain(text)) && /HEALTH/.test(plain(text)) && /CERTIFICATE/.test(plain(text));
 
@@ -172,7 +188,8 @@ module.exports = {
   isRecent,
   findIdNumbers,
   hasAnimal,
-  looksLikeId,
+  isPhilippineId,
+  isUnacceptedId,
   looksLikeBarangayCertificate,
   looksLikeVhc,
   looksLikeOwnership,

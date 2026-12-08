@@ -4,6 +4,7 @@ const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const { createNotification } = require("../utils/notify");
 const { sendPasswordResetEmail, sendRegistrationCodeEmail } = require("../utils/mailer");
+const { isSampleEmail } = require("../utils/sampleAccounts");
 const googleAuth = require("../utils/googleAuth");
 const { SESSION_TTL_MS, setSessionCookie, clearSessionCookie } = require("../utils/sessionCookie");
 const {
@@ -560,8 +561,10 @@ const forgotPassword = async (req, res) => {
       const frontendUrl = process.env.FRONTEND_URL || "http://localhost:3000";
       const resetUrl = `${frontendUrl}/reset-password?token=${rawToken}`;
 
+      // Sample accounts' addresses may be real people's: never email them.
       try {
-        await sendPasswordResetEmail(user.email, resetUrl);
+        if (isSampleEmail(user.email)) console.log("Password reset email not sent: sample account.");
+        else await sendPasswordResetEmail(user.email, resetUrl);
       } catch (emailError) {
         console.error("Failed to send password reset email:", emailError);
       }

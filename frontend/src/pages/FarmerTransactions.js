@@ -26,6 +26,7 @@ import ProductTypeOptions, { matchesTypeFilter } from "../components/ProductType
 import { API_URL } from "../config";
 import { getProductIcon, formatQuantity } from "../utils/productCatalog";
 import DealTermsSummary from "../components/DealTermsSummary";
+import TravelPermitPanel from "../components/TravelPermitPanel";
 import useGoBack from "../utils/useGoBack";
 import "./FarmerTransactions.css";
 
@@ -551,6 +552,8 @@ function FarmerTransactions() {
                             <p>You rejected the buyer's cancellation request — this order continues.</p>
                           </div>
                         )}
+
+                        <TravelPermitPanel transaction={item} />
 
                         <div className="workflow-header">
                           <h4>Transaction Workflow</h4>

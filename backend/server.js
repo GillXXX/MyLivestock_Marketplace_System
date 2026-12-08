@@ -29,13 +29,63 @@ const SERVE_FRONTEND = fs.existsSync(path.join(FRONTEND_BUILD_DIR, "index.html")
 // anything this server serves (profile photos, listing images, uploaded
 // documents) once embedded from that other origin, even though the request
 // itself succeeds with a 200.
+// Content-Security-Policy: the browser only runs scripts from this site
+// and Google Sign-In, and only loads what the app really uses — map tiles
+// (OpenStreetMap/Esri), route lookups (OSRM) and Google profile
+// pictures. Fonts are served by VOLT itself. Injected scripts (XSS) and other sites framing VOLT
+// (clickjacking) are refused. The React build has no inline script.
+const originOf = (url) => {
+  try {
+    return url ? new URL(url).origin : null;
+  } catch (error) {
+    return null;
+  }
+};
+// Uploaded files may be served from another address (BACKEND_PUBLIC_URL,
+// e.g. a LAN IP) or an S3 bucket.
+const fileOrigins = [process.env.BACKEND_PUBLIC_URL, process.env.S3_PUBLIC_URL].map(originOf).filter(Boolean);
+const GOOGLE_SIGN_IN = "https://accounts.google.com";
+
+const contentSecurityPolicy = {
+  useDefaults: false,
+  directives: {
+    defaultSrc: ["'self'"],
+    baseUri: ["'self'"],
+    scriptSrc: ["'self'", `${GOOGLE_SIGN_IN}/gsi/client`],
+    // No inline styles: the app styles only through its stylesheets and
+    // from script (React style props, map markers, printed reports).
+    // The one exception is the <style> Google Sign-In's script adds for its
+    // own button, allowed by its exact hash. If Google changes it, the
+    // browser just skips it: VOLT uses its own Google button.
+    styleSrc: [
+      "'self'",
+      `${GOOGLE_SIGN_IN}/gsi/style`,
+      "'sha256-RU4sU0AaS8IBGZx8XrGt/pa9A5SLA3dQszGeqT5L3Kw='",
+    ],
+    fontSrc: ["'self'", "data:"],
+    imgSrc: [
+      "'self'",
+      "data:",
+      "blob:",
+      "https://*.tile.openstreetmap.org",
+      "https://server.arcgisonline.com",
+      "https://*.googleusercontent.com",
+      ...fileOrigins,
+    ],
+    mediaSrc: ["'self'", "blob:", ...fileOrigins],
+    connectSrc: ["'self'", "https://router.project-osrm.org", GOOGLE_SIGN_IN],
+    // Documents (PDFs) open inside the app; Google Sign-In uses a frame.
+    frameSrc: ["'self'", "blob:", GOOGLE_SIGN_IN, ...fileOrigins],
+    objectSrc: ["'none'"],
+    formAction: ["'self'"],
+    frameAncestors: ["'self'"],
+  },
+};
+
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" },
-    // Helmet's default Content-Security-Policy blocks what the React app
-    // needs when this server serves it: its inline startup script, map
-    // tiles (OpenStreetMap/Esri), route lookups (OSRM) and Google Sign-In.
-    contentSecurityPolicy: false,
+    contentSecurityPolicy,
     // "same-origin" breaks the Google Sign-In popup.
     crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
     // "no-referrer" gets the map blank: OpenStreetMap's tile servers refuse
@@ -127,10 +177,14 @@ if (!process.env.S3_BUCKET) {
 // allowed image/video/PDF types is only ever offered as a download, so it
 // can never open as a page on this site.
 const { SAFE_UPLOAD_EXTENSIONS } = require("./middleware/uploadMiddleware");
+const { PUBLIC_UPLOAD_DIR, prepareStorage } = require("./utils/storage");
+prepareStorage();
 
 app.use(
   "/uploads",
-  express.static("uploads", {
+  express.static(PUBLIC_UPLOAD_DIR, {
+    // A folder name gets the normal 404, not a redirect page of its own.
+    redirect: false,
     setHeaders: (res, filePath) => {
       const extension = path.extname(filePath).toLowerCase();
       if (!SAFE_UPLOAD_EXTENSIONS.has(extension) && extension !== ".jpeg") {
@@ -254,7 +308,9 @@ app.get("/api/profile", protect, (req, res) => {
 // (/marketplace, /buyer-map, ...) so refreshing or opening a link to any
 // page works. API and upload paths are never answered with the page.
 if (SERVE_FRONTEND) {
-  app.use(express.static(FRONTEND_BUILD_DIR));
+  // redirect: false — a folder name (/static) gets the app page, not
+  // Express's own redirect page, which lacks this app's security headers.
+  app.use(express.static(FRONTEND_BUILD_DIR, { redirect: false }));
 
   app.use((req, res, next) => {
     if (
@@ -268,6 +324,12 @@ if (SERVE_FRONTEND) {
     res.sendFile(path.join(FRONTEND_BUILD_DIR, "index.html"));
   });
 }
+
+// Anything no route answered: a plain 404 from this app, so it carries the
+// same security headers as every other response.
+app.use((req, res) => {
+  res.status(404).json({ message: "Not found" });
+});
 
 app.use((err, req, res, next) => {
   // Drain any unread request body (e.g. remaining multipart file bytes) so
@@ -290,12 +352,18 @@ app.use((err, req, res, next) => {
   next();
 });
 
+// The security tests load this app without starting it (VOLT_NO_LISTEN).
+module.exports = app;
+const startServer = !process.env.VOLT_NO_LISTEN;
+
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-  if (SERVE_FRONTEND) console.log(`Serving the website from ${FRONTEND_BUILD_DIR}`);
-});
+if (startServer) {
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+    if (SERVE_FRONTEND) console.log(`Serving the website from ${FRONTEND_BUILD_DIR}`);
+  });
+}
 
 // Approve cancellation requests sellers left unanswered past the deadline.
 // The transaction pages also run this before showing anything, so this
@@ -305,5 +373,7 @@ const runCancellationAutoApprove = () =>
   autoApproveExpiredCancellations().catch((error) =>
     console.error("Cancellation auto-approve error:", error)
   );
-runCancellationAutoApprove();
-setInterval(runCancellationAutoApprove, 10 * 60 * 1000);
+if (startServer) {
+  runCancellationAutoApprove();
+  setInterval(runCancellationAutoApprove, 10 * 60 * 1000);
+}

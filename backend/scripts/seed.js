@@ -6,8 +6,15 @@
 //   node scripts/seed.js --clean   remove it again
 //   node scripts/seed.js --reset   remove it, then add it fresh
 //
-// Every sample account uses an @seed.herdmarket.test email, which is how
-// --clean finds what to delete; real accounts are never touched. Refuses
+// --farmers=20 --buyers=5 sets how many of each (at least the hand-written
+// ones below; the default is 57 and 44). --no-staff adds no MAO staff
+// accounts; the admin account is then the reviewer of what was approved.
+//
+// Sample accounts use Gmail-looking addresses. Their list is kept in
+// scripts/seed-files/sample-accounts.json, which is how --clean finds what
+// to delete (real accounts are never touched) and why nothing is ever
+// emailed to them (utils/sampleAccounts.js). Older sample accounts on
+// @seed.herdmarket.test are cleaned too. Refuses
 // to run against anything but a local database.
 
 const path = require("path");
@@ -16,10 +23,11 @@ require("dotenv").config({ path: path.resolve(__dirname, "../.env") });
 const fs = require("fs");
 const bcrypt = require("bcryptjs");
 const db = require("../config/db");
-const { buildAddress } = require("../utils/veruelaPlaces");
+const { barangayLocation, buildAddress } = require("../utils/veruelaPlaces");
 const { getCategory, getPricePerQuantityUnit } = require("../utils/productCatalog");
 const { isLargeAnimal } = require("../utils/livestockDocRequirements");
 const { makeIdCard } = require("./seedIdCard");
+const { SAMPLE_ACCOUNTS_FILE, readSampleEmails } = require("../utils/sampleAccounts");
 
 const SEED_DOMAIN = "seed.herdmarket.test";
 const SEED_PASSWORD = "Seed12345";
@@ -49,8 +57,15 @@ const BARANGAY_CENTRES = {
   Sisimon: [7.9655, 125.8632],
 };
 
-const TOTAL_FARMERS = 57;
-const TOTAL_BUYERS = 44;
+const countOption = (name, fallback) => {
+  const arg = process.argv.find((a) => a.startsWith(`--${name}=`));
+  const n = arg ? Number(arg.split("=")[1]) : fallback;
+  if (!Number.isInteger(n) || n < 0) throw new Error(`--${name} must be a whole number`);
+  return n;
+};
+const TOTAL_FARMERS = countOption("farmers", 57);
+const TOTAL_BUYERS = countOption("buyers", 44);
+const NO_STAFF = process.argv.includes("--no-staff");
 
 const FARMERS = [
   { key: "pedro", handle: "rogelio.ompad", name: "Rogelio B. Ompad", middle: "Bentulan", barangay: "Anitap", purok: "Purok 2", about: "Backyard hog raiser for 12 years. Pigs are fed commercial feeds and kitchen greens." },
@@ -284,7 +299,7 @@ for (const buyer of generatedBuyers) {
   for (const listing of saved) FAVORITES.push([buyer.key, listing]);
 }
 
-const seedEmail = (person) => `${person.handle}@${SEED_DOMAIN}`;
+const seedEmail = (person) => `${person.handle}@gmail.com`;
 
 const daysAgo = (days, hours = 0) => new Date(Date.now() - (days * 24 + hours) * 60 * 60 * 1000);
 
@@ -307,7 +322,11 @@ function assertLocalDatabase() {
 }
 
 async function getSeedUserIds(conn) {
-  const [rows] = await conn.query("SELECT id FROM users WHERE email LIKE ?", [`%@${SEED_DOMAIN}`]);
+  const listed = readSampleEmails();
+  const [rows] = await conn.query("SELECT id FROM users WHERE email LIKE ? OR email IN (?)", [
+    `%@${SEED_DOMAIN}`,
+    listed.length ? listed : [""],
+  ]);
   return rows.map((r) => r.id);
 }
 
@@ -360,8 +379,7 @@ async function clean(conn) {
 const SEED_SOURCE_DIR = path.resolve(__dirname, "seed-files");
 const SAMPLE_ID = "sample-id.jpg";
 const SAMPLE_CERTIFICATE = "sample-health-certificate.pdf";
-const PRIVATE_DIR = path.resolve(__dirname, "..", "uploads-private");
-const PUBLIC_DIR = path.resolve(__dirname, "..", "uploads");
+const { PRIVATE_UPLOAD_DIR: PRIVATE_DIR, PUBLIC_UPLOAD_DIR: PUBLIC_DIR } = require("../utils/storage");
 const ID_FILE_PREFIX = "upload-seed-id-";
 const BARANGAY_CERTIFICATE_FILE = "upload-seed-barangay-certificate.pdf";
 const HEALTH_CERTIFICATE_FILE = "upload-seed-health-certificate.pdf";
@@ -526,7 +544,7 @@ async function insertUser(conn, person, role, passwordHash, extra = {}) {
       person.name,
       seedEmail(person),
       `09${String(100000000 + ((index * 7654321) % 900000000)).padStart(9, "0")}`,
-      address,
+      barangayLocation(person.barangay),
       isFarmer ? address : null,
       person.barangay,
       person.purok,
@@ -575,12 +593,15 @@ async function seed(conn) {
   const photos = await installSeedPhotos();
   const ids = {};
 
+  if (NO_STAFF) STAFF.length = 0;
   for (const [i, person] of STAFF.entries()) {
     ids[person.key] = await insertUser(conn, person, "mao_staff", passwordHash, { createdAt: daysAgo(300 - i) });
   }
+  const [[admin]] = await conn.query("SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1");
   // Takes turns among the staff who handle that kind of review.
   const reviewerId = (kind, n) => {
     const reviewers = reviewersFor(kind);
+    if (!reviewers.length) return admin ? admin.id : null;
     return ids[reviewers[n % reviewers.length].key];
   };
 
@@ -603,6 +624,26 @@ async function seed(conn) {
     ids[buyer.key] = await insertUser(conn, buyer, "buyer", passwordHash, { createdAt: daysAgo(200 - i * 3) });
   }
 
+  // A live animal sent with documents carries the VHC details the post form
+  // asks for (utils/vhc.js): issued at most 20 days ago, valid for 30 days,
+  // covering the animals still listed plus those already sold in deals.
+  const vetNames = ["Dr. Ana M. Reyes", "Dr. Jose P. Lim", "Dr. Carmela S. Ocampo"];
+  const vhcFor = (item, n) => {
+    if (getCategory(item.type) !== "livestock" || !documents.listingDocumentsFor || item.status === "Draft") {
+      return [null, null, null, null, null, null];
+    }
+    const sold = DEALS.filter((d) => d.listing === item.key).reduce((sum, d) => sum + d.quantity, 0);
+    const issued = daysAgo(Math.min(item.days, 20));
+    return [
+      `VHC-2026-${String(1001 + n).padStart(4, "0")}`,
+      vetNames[n % vetNames.length],
+      String(1000000 + ((n * 7919) % 8999999)).padStart(7, "0"),
+      Math.max(item.quantity, 1) + sold,
+      toDateOnly(issued),
+      toDateOnly(new Date(issued.getTime() + 30 * 24 * 60 * 60 * 1000)),
+    ];
+  };
+
   const listings = {};
   for (const [n, item] of LISTINGS.entries()) {
     const farmer = FARMERS.find((f) => f.key === item.farmer);
@@ -611,8 +652,9 @@ async function seed(conn) {
     const [result] = await conn.query(
       `INSERT INTO livestock_listings
         (farmer_id, livestock_type, category, breed, age, weight, price, quantity, unit, health_status, location,
-         description, image_url, documents, status, review_note, reviewed_by, reviewed_at, views, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         description, image_url, documents, status, review_note, reviewed_by, reviewed_at, views, created_at,
+         vhc_number, vhc_vet_name, vhc_prc_license, vhc_head_count, vhc_issued_on, vhc_expires_on)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         ids[item.farmer],
         item.type,
@@ -624,7 +666,7 @@ async function seed(conn) {
         item.quantity,
         item.unit,
         getCategory(item.type) === "livestock" ? "Healthy" : null,
-        buildAddress({ purok: farmer.purok, barangay: farmer.barangay }),
+        barangayLocation(farmer.barangay),
         item.description,
         pickPhoto(photos[photoTagFor(item)], n),
         getCategory(item.type) === "livestock" && documents.listingDocumentsFor
@@ -636,6 +678,7 @@ async function seed(conn) {
         reviewed ? daysAgo(Math.max(item.days - 1, 0)) : null,
         item.status === "Draft" || item.status === "Pending" ? 0 : 8 + item.days * 3,
         createdAt,
+        ...vhcFor(item, n),
       ]
     );
     listings[item.key] = { ...item, id: result.insertId, farmerId: ids[item.farmer] };
@@ -755,6 +798,7 @@ async function main() {
 
     if (mode === "clean" || mode === "reset") {
       const removed = await clean(conn);
+      if (mode === "clean") fs.rmSync(SAMPLE_ACCOUNTS_FILE, { force: true });
       console.log(`Removed ${removed} sample account(s) and everything linked to them.`);
     }
 
@@ -766,12 +810,14 @@ async function main() {
       }
 
       const counts = await seed(conn);
+      fs.mkdirSync(path.dirname(SAMPLE_ACCOUNTS_FILE), { recursive: true });
+      fs.writeFileSync(SAMPLE_ACCOUNTS_FILE, JSON.stringify([...STAFF, ...FARMERS, ...BUYERS].map(seedEmail), null, 1));
       console.log(`Added ${counts.users} accounts, ${counts.listings} listings, ${counts.deals} deals and ${counts.chats} chats.`);
       console.log(`\nAll sample accounts use the password: ${SEED_PASSWORD}`);
-      console.log(`  MAO staff: ${STAFF.slice(0, 3).map(seedEmail).join(", ")} … (${STAFF.length} in all)`);
+      if (STAFF.length) console.log(`  MAO staff: ${STAFF.slice(0, 3).map(seedEmail).join(", ")} … (${STAFF.length} in all)`);
       console.log(`  Farmers:   ${FARMERS.slice(0, 3).map(seedEmail).join(", ")} … (${FARMERS.length} in all)`);
       console.log(`  Buyers:    ${BUYERS.slice(0, 3).map(seedEmail).join(", ")} … (${BUYERS.length} in all)`);
-      console.log("  Every sample email ends in @" + SEED_DOMAIN + " — see the Users page for the full list.");
+      console.log("  The full list is in scripts/seed-files/sample-accounts.json and on the Users page.");
     }
 
     await conn.commit();

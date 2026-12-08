@@ -10,7 +10,15 @@ const path = require("path");
 const { installFakeDb, fakeRes } = require("./helpers");
 
 const db = installFakeDb();
-process.env.AUTO_APPROVE = "on";
+// System Settings: Automatic (1) unless a test switches to Recommend only (0).
+const settings = { auto_document_decisions: 1 };
+const settingsPath = require.resolve("../utils/systemSettings");
+require.cache[settingsPath] = {
+  id: settingsPath,
+  filename: settingsPath,
+  loaded: true,
+  exports: { getSystemSettings: async () => settings },
+};
 
 // Stands in for OCR: the text "read" from the next documents.
 let reads = {};
@@ -250,9 +258,9 @@ test("an account isn't approved when anything differs, or MAO or a copy was invo
     assert.equal(await runAccount({ user: { ...USER, ...change } }), null);
   }
   reads = { id: ID_TEXT, cert: CERT_TEXT };
-  process.env.AUTO_APPROVE = "off";
+  settings.auto_document_decisions = 0;
   assert.equal(await runAccount({ user: USER }), null);
-  process.env.AUTO_APPROVE = "on";
+  settings.auto_document_decisions = 1;
 });
 
 test("a photo that can't be read is sent back for a clearer one", async () => {
@@ -281,17 +289,16 @@ const VHC_TEXT =
 
 const approveListing = async (change = {}, text = VHC_TEXT, vets = [{ full_name: "Ana Reyes", is_active: 1 }], sold = 0) => {
   const name = "upload-1-test.png";
-  const cwd = process.cwd();
-  fs.mkdirSync(path.join(dir, "uploads"), { recursive: true });
-  fs.writeFileSync(path.join(dir, "uploads", name), "x");
-  process.chdir(dir);
+  const { PUBLIC_UPLOAD_DIR } = require("../utils/storage");
+  fs.mkdirSync(PUBLIC_UPLOAD_DIR, { recursive: true });
+  fs.writeFileSync(path.join(PUBLIC_UPLOAD_DIR, name), "x");
   try {
     reads = { [name]: { status: "read", text } };
     const documents = JSON.stringify([{ type: "vet_health", url: "http://x/uploads/" + name }]);
     const listing = { ...LISTING, vhc_number: "VHC-2026-001", documents, farmer_name: "Juan P. Dela Cruz", farmer_verified: 1 };
     return await runListing({ listing: { ...listing, ...change }, vets, sold });
   } finally {
-    process.chdir(cwd);
+    fs.rmSync(path.join(PUBLIC_UPLOAD_DIR, name), { force: true });
   }
 };
 
@@ -343,4 +350,89 @@ test("editing a listing reads everything it decides with", async () => {
   for (const column of ["quantity", "reviewed_by", "auto_check", "status", "documents"]) {
     assert.match(db.queries[0].sql, new RegExp(column));
   }
+});
+
+test("only valid Philippine government IDs are recognized", () => {
+  const match = require("../utils/documentMatch");
+  const PH = "REPUBLIC OF THE PHILIPPINES\n";
+  for (const [good, number] of [
+    ["PHILIPPINE IDENTIFICATION CARD 1234-5678-9012-3456", "1234567890123456"],
+    [PH + "LAND TRANSPORTATION OFFICE DRIVER'S LICENSE A12-34-567890", "A1234567890"],
+    [PH + "UNIFIED MULTI-PURPOSE ID 0111-2345678-9", "011123456789"],
+    ["REPUBLIKA NG PILIPINAS PASAPORTE PASSPORT P1234567A", "P1234567A"],
+    ["PHILIPPINE HEALTH INSURANCE CORPORATION 12-345678901-2", "123456789012"],
+    [PH + "SOCIAL SECURITY SYSTEM 34-1234567-8", "3412345678"],
+  ]) {
+    assert.ok(match.isPhilippineId(good), good);
+    assert.deepEqual(match.findIdNumbers(good), [number]);
+  }
+  for (const bad of [
+    "UNITED STATES OF AMERICA PASSPORT P1234567A",
+    "SOCIAL SECURITY ADMINISTRATION 34-1234567-8",
+    "CALIFORNIA DRIVER LICENSE A12-34-567890",
+    PH + "DRIVER'S LICENSE 1234-5678-9012-3456",
+    "ABC COLLEGE STUDENT PHILHEALTH 12-345678901-2",
+    "BARANGAY CERTIFICATION PHILSYS 1234-5678-9012-3456",
+    "JUAN DELA CRUZ 1234-5678-9012-3456",
+  ]) assert.ok(!match.isPhilippineId(bad), bad);
+
+  const passport = "REPUBLIKA NG PILIPINAS PASSPORT P1234567A ";
+  assert.ok(match.isCurrentId(passport + "01 JAN 2030", "2026-11-30"));
+  assert.ok(!match.isCurrentId(passport + "01 JAN 2020", "2026-11-30"));
+  assert.ok(!match.isCurrentId(passport, "2026-11-30"));
+});
+
+test("a school or company ID is turned down; another card, or a foreign passport, goes to MAO", async () => {
+  reads = { id: { status: "read", text: "ABC COLLEGE STUDENT DELA CRUZ, JUAN" }, cert: CERT_TEXT };
+  assert.match(await runAccount({ user: USER }), /school and company IDs/);
+  for (const text of ["PHILIPPINE POSTAL CORPORATION POSTAL ID DELA CRUZ, JUAN", "JAPAN PASSPORT P1234567A DELA CRUZ, JUAN 01 JAN 2099"]) {
+    reads = { id: { status: "read", text }, cert: CERT_TEXT };
+    assert.equal(await runAccount({ user: USER }), null);
+  }
+});
+
+// Recommend only (the default in System Settings): the system checks and
+// tells MAO, but never approves or rejects by itself.
+const recommendOnly = async (run) => {
+  settings.auto_document_decisions = 0;
+  try {
+    return await run();
+  } finally {
+    settings.auto_document_decisions = 1;
+  }
+};
+const notices = () =>
+  db.queries.filter((q) => q.sql.includes("INSERT INTO notifications")).map((q) => `${q.params[1]} | ${q.params[2]}`);
+
+test("Recommend only: an account that passes every check is recommended, not approved", async () => {
+  reads = { id: ID_TEXT, cert: CERT_TEXT };
+  const outcome = await recommendOnly(() => runAccount({ user: USER }));
+  assert.equal(outcome, null);
+  assert.ok(!db.queries.some((q) => q.sql.includes("is_verified = 1")));
+  assert.match(notices().join("\n"), /System check: OK to approve \| .*Juan P\. Dela Cruz.*Recommended: verify/);
+});
+
+test("Recommend only: an account with a clear problem is flagged for MAO, not rejected", async () => {
+  reads = { id: { ...ID_TEXT, text: ID_TEXT.text + "\nSTUDENT ID" }, cert: CERT_TEXT };
+  const outcome = await recommendOnly(() => runAccount({ user: USER }));
+  assert.equal(outcome, null);
+  assert.ok(!db.queries.some((q) => q.sql.includes("verification_status = 'Rejected'")));
+  assert.match(notices().join("\n"), /System check: problem found \| .*school and company IDs.*Recommended: reject/);
+});
+
+test("Recommend only: a listing with a copied certificate is flagged, not rejected", async () => {
+  const run = await recommendOnly(() =>
+    runListing({ files: [{ user_id: 20, listing_id: 9, status: "Available" }] })
+  );
+  assert.equal(run.rejected, false);
+  assert.equal(run.note, null);
+  assert.equal(run.summary.result, "failed");
+  assert.match(notices().join("\n"), /System check: problem found/);
+});
+
+test("Recommend only: a listing that passes everything is recommended, not published", async () => {
+  const run = await recommendOnly(() => approveListing());
+  assert.equal(run.approved, undefined);
+  assert.ok(!db.queries.some((q) => q.sql.includes("status = 'Available'")));
+  assert.match(notices().join("\n"), /System check: OK to approve/);
 });

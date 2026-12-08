@@ -27,6 +27,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { printTable } from "../utils/printReport";
 import { handoverSummary } from "../utils/dealTerms";
 import AdminStatCard from "../components/AdminStatCard";
+import TravelPermitPanel from "../components/TravelPermitPanel";
 import { API_URL } from "../config";
 import {
   LIVESTOCK_TYPES,
@@ -665,6 +666,12 @@ function BuyerTransactions() {
                             </p>
                           </div>
                         )}
+
+                        <TravelPermitPanel
+                          transaction={item}
+                          editable={!cancelPending}
+                          onChanged={fetchTransactions}
+                        />
 
                         <div className="workflow-header">
                           <h4>Transaction Workflow</h4>

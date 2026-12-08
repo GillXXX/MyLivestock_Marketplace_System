@@ -1,6 +1,16 @@
 const db = require("../config/db");
 const { createNotification } = require("../utils/notify");
 const { getSystemSettings } = require("../utils/systemSettings");
+const { getFileUrl } = require("../middleware/uploadMiddleware");
+const { storedFileRef } = require("../utils/privateFiles");
+const {
+  REGION_NAME,
+  isLivestockDeal,
+  travelPermitBlock,
+  validateDestination,
+  withTravelPermitLink,
+} = require("../utils/travelPermit");
+const { postDealMessage } = require("../controllers/dealController");
 const {
   CANCEL_REQUEST_AUTO_APPROVE_HOURS,
   FREE_CANCEL_HOURS,
@@ -41,6 +51,10 @@ const getBuyerTransactions = async (req, res) => {
         t.offer_by,
         t.terms_agreed_at,
         t.actual_weight_kg,
+        t.travel_scope,
+        t.travel_destination,
+        t.travel_permit_file,
+        t.travel_permit_uploaded_at,
         l.price AS listing_price,
         l.weight AS listing_weight,
         ${freeCancelCondition("t.")} AS can_cancel_freely,
@@ -82,7 +96,7 @@ const getBuyerTransactions = async (req, res) => {
     const settings = await getSystemSettings();
 
     res.json({
-      transactions,
+      transactions: transactions.map(withTravelPermitLink),
       stats: {
         totalTransactions: statsRows[0].totalTransactions || 0,
         pendingDeals: statsRows[0].pendingDeals || 0,
@@ -111,8 +125,8 @@ const confirmTransaction = async (req, res) => {
 
     const [rows] = await db.query(
       `SELECT t.id, t.buyer_id, t.listing_id, t.workflow_step, t.status, t.cancel_requested_at, t.cancel_outcome,
-              t.actual_weight_kg, l.unit,
-              l.livestock_type, farmer.full_name AS farmer_name
+              t.actual_weight_kg, l.unit, t.travel_scope, t.travel_permit_file,
+              l.livestock_type, l.category, farmer.full_name AS farmer_name
        FROM transactions t
        JOIN livestock_listings l ON t.listing_id = l.id
        JOIN users farmer ON t.farmer_id = farmer.id
@@ -163,10 +177,18 @@ const confirmTransaction = async (req, res) => {
       });
     }
 
+    // Live animals leaving the region need a travel permit on file.
+    const permitBlock = travelPermitBlock(transaction);
+    if (permitBlock) return res.status(400).json({ message: permitBlock });
+
+    // The permit conditions are checked again here, in case the
+    // destination was changed in another tab in the meantime.
     const [completeResult] = await db.query(
       `UPDATE transactions SET workflow_step = 'Completed', status = 'Completed'
-       WHERE id = ? AND status = 'Pending' AND (cancel_requested_at IS NULL OR cancel_outcome IS NOT NULL)`,
-      [id]
+       WHERE id = ? AND status = 'Pending' AND (cancel_requested_at IS NULL OR cancel_outcome IS NOT NULL)
+         AND (? = 0 OR travel_scope = 'within_region'
+              OR (travel_scope = 'outside_region' AND travel_permit_file IS NOT NULL))`,
+      [id, isLivestockDeal(transaction) ? 1 : 0]
     );
 
     if (completeResult.affectedRows === 0) {
@@ -294,7 +316,124 @@ const cancelTransaction = async (req, res) => {
   }
 };
 
+// The deal row the travel permit endpoints work on, checked for the buyer.
+const loadBuyerLivestockDeal = async (id, buyerId) => {
+  const [[deal]] = await db.query(
+    `SELECT t.id, t.buyer_id, t.farmer_id, t.listing_id, t.status, t.travel_scope, t.travel_destination,
+            t.travel_permit_file, l.livestock_type, l.category
+     FROM transactions t
+     JOIN livestock_listings l ON t.listing_id = l.id
+     WHERE t.id = ?`,
+    [id]
+  );
+  if (!deal) return { status: 404, message: "Transaction not found" };
+  if (deal.buyer_id !== buyerId) return { status: 403, message: "Not authorized for this transaction" };
+  if (deal.status !== "Pending") {
+    return { status: 400, message: `This transaction is already ${String(deal.status).toLowerCase()}` };
+  }
+  if (!isLivestockDeal(deal)) return { status: 400, message: "Only live animals need a travel permit" };
+  return { deal };
+};
+
+const trxCode = (id) => `TRX-${String(id).padStart(3, "0")}`;
+
+// The buyer says where the animals are going: within the region (no permit
+// needed) or outside it, and where.
+const setTravelDestination = async (req, res) => {
+  try {
+    const { deal, status, message } = await loadBuyerLivestockDeal(req.params.id, req.user.id);
+    if (!deal) return res.status(status).json({ message });
+
+    const answer = validateDestination(req.body);
+    if (answer.error) return res.status(400).json({ message: answer.error });
+
+    if (answer.scope === deal.travel_scope && answer.destination === deal.travel_destination) {
+      return res.json({ message: "Destination saved" });
+    }
+
+    const [result] = await db.query(
+      "UPDATE transactions SET travel_scope = ?, travel_destination = ? WHERE id = ? AND status = 'Pending'",
+      [answer.scope, answer.destination, deal.id]
+    );
+    if (result.affectedRows === 0) {
+      return res.status(409).json({ message: "This transaction was already updated. Please refresh." });
+    }
+
+    await postDealMessage(
+      deal,
+      req.user.id,
+      answer.scope === "within_region"
+        ? `🚚 Destination: within ${REGION_NAME} — no travel permit needed.`
+        : `🚚 Destination: ${answer.destination} (outside ${REGION_NAME}) — a livestock travel permit is needed${
+            deal.travel_permit_file ? " (already uploaded)" : "; the buyer will upload it"
+          }.`
+    );
+
+    res.json({
+      message: "Destination saved",
+      needsPermit: answer.scope === "outside_region" && !deal.travel_permit_file,
+    });
+  } catch (error) {
+    console.error("Set travel destination error:", error);
+    res.status(500).json({ message: "Server error saving the destination" });
+  }
+};
+
+// The buyer uploads the travel permit for animals going outside the region.
+const uploadTravelPermit = async (req, res) => {
+  try {
+    const { deal, status, message } = await loadBuyerLivestockDeal(req.params.id, req.user.id);
+    if (!deal) return res.status(status).json({ message });
+
+    if (deal.travel_scope !== "outside_region") {
+      return res.status(400).json({
+        message: `A travel permit is only needed for animals going outside ${REGION_NAME}. Choose the destination first.`,
+      });
+    }
+    if (!req.file) return res.status(400).json({ message: "Please choose the travel permit file (JPG, PNG, or PDF)" });
+
+    const ref = storedFileRef(req.file, getFileUrl, req);
+    const stored = ref.file || ref.url;
+
+    const [result] = await db.query(
+      `UPDATE transactions SET travel_permit_file = ?, travel_permit_uploaded_at = NOW()
+       WHERE id = ? AND status = 'Pending' AND travel_scope = 'outside_region'`,
+      [stored, deal.id]
+    );
+    if (result.affectedRows === 0) {
+      return res.status(409).json({ message: "This transaction was already updated. Please refresh." });
+    }
+
+    // A replaced permit isn't kept.
+    if (deal.travel_permit_file && deal.travel_permit_file !== stored) {
+      const { deletePrivateFiles } = require("../utils/privateFiles");
+      deletePrivateFiles(JSON.stringify([{ file: deal.travel_permit_file }]));
+    }
+
+    await postDealMessage(
+      deal,
+      req.user.id,
+      `📄 Travel permit ${deal.travel_permit_file ? "replaced" : "uploaded"} for the trip to ${deal.travel_destination}. ` +
+        "The seller and MAO can view it from the transaction."
+    );
+
+    await createNotification(
+      "Transaction Alert",
+      "Travel permit uploaded",
+      `${trxCode(deal.id)} ${deal.livestock_type}: buyer uploaded the travel permit (going to ${deal.travel_destination}).`,
+      deal.id
+    );
+
+    res.json({ message: "Travel permit uploaded" });
+  } catch (error) {
+    console.error("Upload travel permit error:", error);
+    res.status(500).json({ message: "Server error uploading the travel permit" });
+  }
+};
+
 module.exports = {
+  setTravelDestination,
+  uploadTravelPermit,
   getBuyerTransactions,
   confirmTransaction,
   cancelTransaction,

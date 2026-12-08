@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { BadgeCheck, CheckCircle, FileText, MapPin, Phone, UserCheck, XCircle, X } from "lucide-react";
 import { API_URL } from "../config";
 import DocumentViewer from "./DocumentViewer";
-import { AutoCheckBadge } from "./AutoCheckList";
+import { AutoCheckBadge, suggestedRejectReason } from "./AutoCheckList";
 import "./FarmerVerificationQueue.css";
 
 // Quick picks for the most common problems; the reviewer can edit or
@@ -203,7 +203,7 @@ function FarmerVerificationQueue() {
                     disabled={busyId === farmer.id}
                     onClick={() => {
                       setRejectTarget(farmer);
-                      setRejectReason("");
+                      setRejectReason(suggestedRejectReason(farmer.auto_check));
                     }}
                   >
                     <XCircle size={15} />
@@ -250,7 +250,7 @@ function FarmerVerificationQueue() {
               tone: "danger",
               onClick: () => {
                 setRejectTarget(viewing.farmer);
-                setRejectReason("");
+                setRejectReason(suggestedRejectReason(viewing.farmer.auto_check));
               },
             },
           ]}

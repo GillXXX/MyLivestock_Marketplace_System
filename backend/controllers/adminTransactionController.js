@@ -1,4 +1,5 @@
 const db = require("../config/db");
+const { withTravelPermitLink } = require("../utils/travelPermit");
 
 // MAO monitors transactions read-only — it has no power to complete,
 // decline, or otherwise act on a deal the buyer/farmer are working out
@@ -27,6 +28,10 @@ const getAdminTransactions = async (req, res) => {
         t.offer_by,
         t.terms_agreed_at,
         t.actual_weight_kg,
+        t.travel_scope,
+        t.travel_destination,
+        t.travel_permit_file,
+        t.travel_permit_uploaded_at,
         l.price AS listing_price,
         l.weight AS listing_weight,
         l.livestock_type,
@@ -52,7 +57,7 @@ const getAdminTransactions = async (req, res) => {
     `);
 
     res.json({
-      transactions,
+      transactions: transactions.map(withTravelPermitLink),
       stats: {
         completed: stats[0].completed || 0,
         pending: stats[0].pending || 0,

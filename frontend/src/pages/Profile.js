@@ -25,7 +25,7 @@ const VERIFICATION_FILE_TYPES = ["image/jpeg", "image/png", "application/pdf"];
 const VERIFICATION_MAX_BYTES = 8 * 1024 * 1024;
 
 const VERIFICATION_DOCUMENTS = [
-  { field: "government_id", label: "Valid Government ID", hint: "Not expired. National ID, driver's license, UMID, SSS, PhilHealth or passport." },
+  { field: "government_id", label: "Valid Government ID", hint: "Philippine government ID only, not expired: National ID, driver's license, UMID, SSS, PhilHealth or passport. No school or company IDs." },
   { field: "barangay_certificate", label: "Barangay Certificate", hint: "From your barangay in Veruela, issued within the last 6 months." },
 ];
 

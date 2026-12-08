@@ -1,11 +1,16 @@
-// Automatic checks on the documents farmers submit. A clear problem rejects
-// the submission with a reason. When every check passes, including reading
-// the scan and finding the farmer's details in it, it's approved. Anything
-// in between goes to MAO together with what the checks found.
+// Automatic checks on the documents farmers submit. The system reads each
+// document and checks it, then, depending on System Settings:
 //
-// They can't tell a well-made fake from a real document, so MAO is notified
-// of every automatic approval, the system never overrules a decision MAO
-// made, and it approves nothing unless AUTO_APPROVE=on is set in .env.
+// - Recommend only (the default): nothing is approved or rejected by the
+//   system. MAO is told what it recommends — approve when every check
+//   passed, reject (with the reason) when a clear problem was found — and
+//   makes the decision.
+// - Automatic: a clear problem rejects the submission with a reason, and one
+//   that passes every check is approved. MAO is notified of every automatic
+//   approval.
+//
+// The checks can't tell a well-made fake from a real document, and the
+// system never overrules a decision MAO made.
 //
 // A check that breaks must not block a farmer: it leaves the submission
 // waiting for MAO.
@@ -13,6 +18,7 @@
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
+const { PUBLIC_UPLOAD_DIR } = require("./storage");
 const db = require("../config/db");
 const { VHC_COLUMNS, storedVhc, today, validateHeadCount } = require("./vhc");
 const { normalizeDocuments, documentLabel, isLargeAnimal } = require("./livestockDocRequirements");
@@ -21,6 +27,7 @@ const { readDocument } = require("./readDocument");
 const { privateFilePath } = require("./privateFiles");
 const match = require("./documentMatch");
 const { createNotification } = require("./notify");
+const { getSystemSettings } = require("./systemSettings");
 
 const AUTO_REJECT_PREFIX = "Automatic check: ";
 const LISTING_DOC_TYPES = ["vet_health", "ownership", "supporting"];
@@ -32,7 +39,19 @@ const check = (label, result, message, detail) => ({ label, result, message, ...
 
 const has = (checks, result) => checks.some((c) => c.result === result);
 
-const autoApproveEnabled = () => process.env.AUTO_APPROVE === "on";
+// Whether the system itself approves and rejects (Automatic), or only
+// recommends to MAO (the default). Recommend only if the setting can't be read.
+const decidesAutomatically = async () => {
+  try {
+    return Number((await getSystemSettings()).auto_document_decisions) === 1;
+  } catch (error) {
+    return false;
+  }
+};
+
+// Recommend only: tells MAO what the checks found, so they can re-check it.
+const recommend = (type, title, message, relatedId) =>
+  createNotification(type, title, message, relatedId).then(() => ({ recommended: true }));
 
 // Checks that mean someone else's document may have been used. From then on
 // only MAO can approve that farmer: otherwise cropping the copied picture
@@ -205,7 +224,9 @@ const checkContent = async (label, filePath, details, onText) => {
   if (read.status === "unreadable") {
     return check(label, "failed", `${label}: the photo can't be read. Please upload a clear, well-lit photo of the whole document.`);
   }
-  if (onText) await onText(read.text);
+  // onText may turn the document down with a message.
+  const refused = onText ? await onText(read.text) : null;
+  if (refused) return check(label, "failed", refused);
   const missing = details.filter(([, found]) => !found(read.text)).map(([name]) => name);
   return missing.length
     ? check(label, "review", `Not found in the document: ${missing.join(", ")}. MAO will check it.`)
@@ -217,7 +238,7 @@ const listingFilePath = (url) => {
   const link = String(url || "").split(/[?#]/)[0];
   const name = path.basename(link);
   if (!/^upload-[\w-]+\.(jpg|png|webp)$/.test(name)) return null;
-  const file = link.startsWith("/private-files/") ? privateFilePath(name) : path.resolve("uploads", name);
+  const file = link.startsWith("/private-files/") ? privateFilePath(name) : path.join(PUBLIC_UPLOAD_DIR, name);
   return fs.existsSync(file) ? file : null;
 };
 
@@ -339,10 +360,12 @@ const autoCheckListing = async (listingId, farmerId, { canApprove = true } = {})
     const summary = summarize(checks, parseAutoCheck(listing.auto_check)?.suspicious);
     await db.query("UPDATE livestock_listings SET auto_check = ? WHERE id = ?", [JSON.stringify(summary), id]);
 
+    const automatic = await decidesAutomatically();
+    const what = `${listing.farmer_name}'s ${listing.livestock_type} listing`;
+
     if (summary.result === "passed") {
       const allowed =
         canApprove &&
-        autoApproveEnabled() &&
         !validateHeadCount(storedVhc(listing), listing.quantity) &&
         listing.status === "Pending" &&
         !listing.reviewed_by &&
@@ -352,6 +375,14 @@ const autoCheckListing = async (listingId, farmerId, { canApprove = true } = {})
         !summary.suspicious &&
         hasRequiredDocuments(listing);
       if (!allowed) return {};
+      if (!automatic) {
+        return recommend(
+          "Listing Approval",
+          "System check: OK to approve",
+          `The system read the documents of ${what} and every check passed. Recommended: approve, after you re-check it.`,
+          id
+        );
+      }
 
       // Only what was checked: not if it was edited or reviewed meanwhile.
       const [update] = await db.query(
@@ -373,6 +404,15 @@ const autoCheckListing = async (listingId, farmerId, { canApprove = true } = {})
     if (summary.result !== "failed") return {};
 
     const note = rejectionNote(checks);
+    if (!automatic) {
+      if (listing.status !== "Pending" && listing.status !== "Available") return {};
+      return recommend(
+        "Listing Approval",
+        "System check: problem found",
+        `${what}: ${note.slice(AUTO_REJECT_PREFIX.length)} Recommended: reject, after you re-check it.`,
+        id
+      );
+    }
     const [update] = await db.query(
       `UPDATE livestock_listings
        SET status = 'Rejected', review_note = ?
@@ -496,11 +536,15 @@ const autoCheckAccount = async (userId, { governmentId, barangayCertificate, rsb
       let idText = "";
       checks.push(
         await checkContent("Government ID content", idFile.file?.path, [
-          ["the title of a government ID", match.looksLikeId],
+          ["a valid Philippine government ID with its number", match.isPhilippineId],
           ["your full name", (text) => match.hasOwnName(text, user?.full_name)],
-          ["an ID number", (text) => match.findIdNumbers(text).length > 0],
           ["an expiry date that hasn't passed", (text) => match.isCurrentId(text, today())],
-        ], (text) => { idText = text; }),
+        ], (text) => {
+          idText = text;
+          return match.isUnacceptedId(text)
+            ? "Government ID: school and company IDs aren't accepted. Please upload a valid ID issued by the Philippine government."
+            : null;
+        }),
         await checkContent("Barangay certificate content", certFile.file?.path, [
           ["the title of a barangay certificate", match.looksLikeBarangayCertificate],
           ["your full name", (text) => match.hasNameTogether(text, user?.full_name)],
@@ -521,8 +565,18 @@ const autoCheckAccount = async (userId, { governmentId, barangayCertificate, rsb
     const summary = summarize(checks, parseAutoCheck(user?.auto_check)?.suspicious);
     await db.query("UPDATE users SET auto_check = ? WHERE id = ?", [JSON.stringify(summary), userId]);
 
+    const automatic = await decidesAutomatically();
+
     if (summary.result === "passed") {
-      if (!autoApproveEnabled() || summary.suspicious || user.verification_reviewed_by) return {};
+      if (summary.suspicious || user.verification_reviewed_by) return {};
+      if (!automatic) {
+        return recommend(
+          "Verification Request",
+          "System check: OK to approve",
+          `The system read ${user.full_name}'s ID and barangay certificate and every check passed. Recommended: verify the account, after you re-check it.`,
+          userId
+        );
+      }
 
       const [update] = await db.query(
         `UPDATE users
@@ -545,6 +599,14 @@ const autoCheckAccount = async (userId, { governmentId, barangayCertificate, rsb
     if (summary.result !== "failed" || isAppeal || user?.is_verified) return {};
 
     const note = rejectionNote(checks);
+    if (!automatic) {
+      return recommend(
+        "Verification Request",
+        "System check: problem found",
+        `${user.full_name}: ${note.slice(AUTO_REJECT_PREFIX.length)} Recommended: reject, after you re-check it.`,
+        userId
+      );
+    }
     const [update] = await db.query(
       "UPDATE users SET verification_status = 'Rejected', verification_note = ? WHERE id = ? AND verification_status = 'Pending'",
       [note, userId]

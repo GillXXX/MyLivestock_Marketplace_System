@@ -9,7 +9,7 @@ const path = require("path");
 // copied or leaked link is useless once it expires. With S3 storage the
 // files stay at their bucket URLs as before.
 
-const PRIVATE_UPLOAD_DIR = "uploads-private";
+const { PRIVATE_UPLOAD_DIR } = require("./storage");
 const LINK_TTL_SECONDS = 2 * 60 * 60;
 
 // Only names this app generates (see generateKey in uploadMiddleware), so
@@ -100,6 +100,7 @@ module.exports = {
   PRIVATE_FILENAME,
   isValidSignedRequest,
   privateFilePath,
+  signedFileUrl,
   storedFileRef,
   withSignedUrls,
 };

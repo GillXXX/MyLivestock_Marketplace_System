@@ -509,7 +509,7 @@ function Marketplace() {
                         </p>
                         {getDistanceKm(item) != null && (
                           <span className="distance-pill">
-                            {formatDistance(getDistanceKm(item))}
+                            {formatDistance(getDistanceKm(item), item.farm_location_approximate)}
                           </span>
                         )}
                         <FulfillmentBadge options={item.fulfillment_options} />

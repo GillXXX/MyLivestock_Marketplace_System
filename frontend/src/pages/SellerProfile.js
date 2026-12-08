@@ -143,7 +143,7 @@ function SellerProfile() {
           Farm Location
           {distanceFromYou != null && (
             <span className="seller-distance-badge">
-              {formatDistance(distanceFromYou)}
+              {formatDistance(distanceFromYou, seller.farm_location_approximate)}
             </span>
           )}
         </h2>
@@ -170,7 +170,7 @@ function SellerProfile() {
                       <span>${escapeHtml(seller.farm_location || seller.location || "")}</span>
                       ${
                         distanceFromYou != null
-                          ? `<span>${escapeHtml(formatDistance(distanceFromYou))} from you</span>`
+                          ? `<span>${escapeHtml(formatDistance(distanceFromYou, seller.farm_location_approximate))} from you</span>`
                           : ""
                       }
                     </div>

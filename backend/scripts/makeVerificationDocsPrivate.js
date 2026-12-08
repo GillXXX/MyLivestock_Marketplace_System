@@ -15,7 +15,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const db = require("../config/db");
-const { PRIVATE_UPLOAD_DIR } = require("../utils/privateFiles");
+const { PRIVATE_UPLOAD_DIR, PUBLIC_UPLOAD_DIR } = require("../utils/storage");
 
 const ALLOWED_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".pdf"]);
 
@@ -55,7 +55,7 @@ const isReferencedElsewhere = async (name) => {
     const updated = [];
     for (const doc of docs) {
       const name = doc.url && String(doc.url).split("/uploads/")[1];
-      const source = name && path.join("uploads", path.basename(name));
+      const source = name && path.join(PUBLIC_UPLOAD_DIR, path.basename(name));
       let extension = name ? path.extname(name).toLowerCase() : "";
 
       if (doc.file || !source || !fs.existsSync(source) || !ALLOWED_EXTENSIONS.has(extension)) {
@@ -83,7 +83,7 @@ const isReferencedElsewhere = async (name) => {
       if (await isReferencedElsewhere(name)) {
         console.log(`user ${user.id}: kept public copy of ${name} (still used elsewhere)`);
       } else {
-        fs.unlinkSync(path.join("uploads", name));
+        fs.unlinkSync(path.join(PUBLIC_UPLOAD_DIR, name));
       }
       moved += 1;
     }

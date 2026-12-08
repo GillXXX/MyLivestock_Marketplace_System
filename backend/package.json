@@ -6,7 +6,8 @@
     "dev": "nodemon server.js",
     "start": "node server.js",
     "test": "node --test",
-    "seed": "node scripts/seed.js"
+    "seed": "node scripts/seed.js",
+    "test:security": "node --test --test-reporter=spec test/security.test.js"
   },
   "keywords": [],
   "author": "",
@@ -28,7 +29,7 @@
     "multer-s3": "^3.0.1",
     "mysql2": "^3.22.5",
     "nodemailer": "^10.1.1",
-    "sharp": "^0.33.5",
+    "sharp": "^0.35.6",
     "tesseract.js": "7.0.0"
   },
   "devDependencies": {

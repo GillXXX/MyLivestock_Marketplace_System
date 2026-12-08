@@ -30,9 +30,12 @@ export function formatKm(km) {
   return `${km.toFixed(1)} km`;
 }
 
-export function formatDistance(km) {
+// approximate: measured to a farm pin that was moved 200–500 m for the
+// farmer's privacy, so the real distance can differ by that much.
+export function formatDistance(km, approximate = false) {
   const text = formatKm(km);
-  return text ? `${text} away` : null;
+  if (!text) return null;
+  return approximate ? `About ${text} away` : `${text} away`;
 }
 
 // How far is left along a route polyline ([[lat, lng], ...]) from the
