@@ -11,6 +11,10 @@ const { installFakeDb, tokenFor, fakeRes } = require("./helpers");
 
 const db = installFakeDb();
 process.env.VOLT_NO_LISTEN = "1";
+// The stand-in database only answers the queries these tests need, so a
+// controller that goes on past the security check logs its own error. Each
+// test checks the outcome itself; those logs only add noise to the report.
+console.error = () => {};
 const app = require("../server");
 const { PUBLIC_UPLOAD_DIR } = require("../utils/storage");
 const { signedFileUrl, isValidSignedRequest } = require("../utils/privateFiles");
