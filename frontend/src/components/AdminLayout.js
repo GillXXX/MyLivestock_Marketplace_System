@@ -130,7 +130,7 @@ function AdminLayout() {
           </Link>
 
           <p className="nav-group-label">Insights</p>
-          <Link className={isActive("/admin-map")} to="/admin-map">
+          <Link className={location.pathname.startsWith("/admin-map") ? "active" : ""} to="/admin-map">
             <MapPin size={20} /> Map Monitoring
           </Link>
 

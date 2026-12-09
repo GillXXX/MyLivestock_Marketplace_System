@@ -30,6 +30,7 @@ import ProductTypeOptions from "../components/ProductTypeOptions";
 import { API_URL } from "../config";
 import { getProductIcon } from "../utils/productCatalog";
 import FarmersByBarangayReport from "../components/FarmersByBarangayReport";
+import DataVerificationReport from "../components/DataVerificationReport";
 import "./AdminReports.css";
 
 function AdminReports() {
@@ -460,6 +461,8 @@ function AdminReports() {
       </section>
 
       <FarmersByBarangayReport />
+
+      <DataVerificationReport />
     </div>
   );
 }

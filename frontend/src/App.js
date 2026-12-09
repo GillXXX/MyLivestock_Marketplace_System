@@ -45,6 +45,7 @@ import AdminReports from "./pages/AdminReports";
 import AdminNotifications from "./pages/AdminNotifications";
 import AdminSettings from "./pages/AdminSettings";
 import AdminMapMonitoring from "./pages/AdminMapMonitoring";
+import AdminPinAccuracy from "./pages/AdminPinAccuracy";
 import AdminLayout from "./components/AdminLayout";
 import RequireAdminRole from "./components/RequireAdminRole";
 import RequireRole from "./components/RequireRole";
@@ -265,6 +266,11 @@ function App() {
           <Route
             path="/admin-map"
             element={<AdminMapMonitoring />}
+          />
+
+          <Route
+            path="/admin-map-accuracy"
+            element={<AdminPinAccuracy />}
           />
 
           <Route

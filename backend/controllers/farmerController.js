@@ -15,6 +15,7 @@ const {
   autoApproveExpiredCancellations,
 } = require("../utils/orderStock");
 const { barangayLocation, buildAddress, cleanAddressParts } = require("../utils/veruelaPlaces");
+const { farmPinStatus, FARM_PIN_OUTSIDE_MESSAGE } = require("../utils/veruelaMap");
 const { storedFileRef, deletePrivateFiles } = require("../utils/privateFiles");
 const { getSystemSettings } = require("../utils/systemSettings");
 const { VHC_COLUMNS, withVhc } = require("../utils/vhc");
@@ -321,6 +322,17 @@ exports.updateFarmerProfile = async (req, res) => {
 
     if (error) {
       return res.status(400).json({ message: error });
+    }
+
+    // A farm pin is saved whole (or cleared whole), and must be in Veruela.
+    if ("farm_lat" in fields || "farm_lng" in fields) {
+      const { farm_lat: lat, farm_lng: lng } = fields;
+      if (lat === undefined || lng === undefined || (lat === null) !== (lng === null)) {
+        return res.status(400).json({ message: "Please pick a valid farm location on the map" });
+      }
+      if (lat !== null && farmPinStatus(lat, lng) === "outside") {
+        return res.status(400).json({ message: FARM_PIN_OUTSIDE_MESSAGE });
+      }
     }
 
     // The name is what the ID was checked against.

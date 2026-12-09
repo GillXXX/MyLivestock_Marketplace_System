@@ -1,0 +1,221 @@
+.pin-accuracy-page .pa-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.pa-figures > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px;
+  border: 1px solid #e8e2d4;
+  border-radius: 16px;
+  background: #fbfaf6;
+}
+
+.pa-figures strong {
+  color: #0f3d2e;
+  font-size: 26px;
+  font-weight: 900;
+}
+
+.pa-figures small {
+  color: #667085;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pa-figures span {
+  color: #0f3d2e;
+  font-weight: 800;
+}
+
+.pa-figures em {
+  color: #667085;
+  font-size: 13px;
+  font-style: normal;
+}
+
+.pa-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.pa-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pa-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  color: #0f3d2e;
+}
+
+.pa-label {
+  color: #0f3d2e;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.pa-card select,
+.pa-card input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid #d9d2c3;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 15px;
+}
+
+.pa-gps-btn,
+.pa-save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border: 0;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pa-gps-btn {
+  background: #e8f1fd;
+  color: #1d4f99;
+}
+
+.pa-save-btn {
+  background: #0f3d2e;
+  color: #fff;
+}
+
+.pa-gps-btn:disabled,
+.pa-save-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pa-hint {
+  margin: 0;
+  color: #667085;
+  font-size: 13.5px;
+}
+
+.pa-hint.warn,
+.pa-reading em.warn {
+  color: #8a5a00;
+  font-weight: 700;
+}
+
+.pa-reading {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.pa-reading > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f3f7f5;
+}
+
+.pa-reading span {
+  color: #667085;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.pa-reading strong {
+  color: #0f3d2e;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.pa-reading em {
+  color: #667085;
+  font-size: 12.5px;
+  font-style: normal;
+}
+
+.pa-notice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+
+.pa-notice.ok {
+  background: #eef6f1;
+  color: #0f3d2e;
+}
+
+.pa-notice.error {
+  background: #fdecea;
+  color: #b42318;
+}
+
+.pa-remove {
+  display: inline-flex;
+  padding: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #b42318;
+  cursor: pointer;
+}
+
+.pa-remove:hover {
+  background: #fdecea;
+}
+
+@media (max-width: 900px) {
+  .pa-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .pa-reading {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Phone: the tool is used standing at the farm, so the figures stay compact
+   and the form comes up sooner. */
+@media (max-width: 600px) {
+  .pin-accuracy-page .pa-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .pa-figures > div {
+    padding: 12px;
+  }
+
+  .pa-figures strong {
+    font-size: 21px;
+  }
+
+  .pa-figures span {
+    font-size: 13.5px;
+  }
+
+  .pa-figures em {
+    font-size: 12px;
+  }
+}

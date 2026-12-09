@@ -1,6 +1,14 @@
 import boundaryData from "../data/veruelaBoundary.json";
 import barangaysData from "../data/veruelaBarangays.json";
 
+// Sources (mirrored in backend/utils/veruelaMap.js and backend/data/):
+// - Boundary: OpenStreetMap administrative relation 11768990 (via
+//   Nominatim). It covers about 312 km², while PSA / PhilAtlas give
+//   Veruela's area as 385.45 km², so parts of the municipality fall outside it.
+// - Barangay points and the municipal center: PhilAtlas
+//   (philatlas.com/mindanao/r13/agusan-del-sur/veruela/<barangay>.html).
+//   Anitap's point is 4.5 km and Binongan's 0.6 km beyond the OSM boundary.
+
 export const VERUELA_BARANGAYS = barangaysData;
 
 export const VERUELA_BOUNDARY_GEOJSON = boundaryData.geojson;
@@ -37,6 +45,36 @@ export function isInsideVeruela(lat, lng) {
   }
 
   return inside;
+}
+
+// How far a point is beyond the boundary in km; 0 inside it.
+export function kmOutsideVeruela(lat, lng) {
+  if (isInsideVeruela(lat, lng)) return 0;
+  const ring = VERUELA_BOUNDARY_GEOJSON.coordinates[0];
+  const kx = 111.32 * Math.cos((lat * Math.PI) / 180);
+  const ky = 110.57;
+  let best = Infinity;
+  for (let i = 0; i < ring.length - 1; i++) {
+    const ax = (ring[i][0] - lng) * kx;
+    const ay = (ring[i][1] - lat) * ky;
+    const dx = (ring[i + 1][0] - lng) * kx - ax;
+    const dy = (ring[i + 1][1] - lat) * ky - ay;
+    const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return best;
+}
+
+// Because the mapped boundary leaves out part of Veruela, a farm pin up to
+// this far beyond it is accepted and marked for MAO to confirm.
+export const NEAR_BOUNDARY_KM = 5;
+
+// "inside" | "near" (MAO confirms it) | "outside" (refused). Mirrors
+// farmPinStatus in backend/utils/veruelaMap.js.
+export function farmPinStatus(lat, lng) {
+  const km = kmOutsideVeruela(lat, lng);
+  if (km === 0) return "inside";
+  return km <= NEAR_BOUNDARY_KM ? "near" : "outside";
 }
 
 export function findBarangay(name) {

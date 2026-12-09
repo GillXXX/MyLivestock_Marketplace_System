@@ -15,7 +15,7 @@ import {
   VERUELA_BOUNDARY_GEOJSON,
   VERUELA_BARANGAYS,
   findBarangay,
-  isInsideVeruela,
+  farmPinStatus,
   PUROK_OPTIONS,
 } from "../utils/veruelaGeo";
 import { API_URL, DEFAULT_AVATAR } from "../config";
@@ -117,11 +117,16 @@ function Profile() {
   };
 
   const handlePinLocation = (lat, lng) => {
-    if (!isInsideVeruela(lat, lng)) {
+    const status = farmPinStatus(lat, lng);
+    if (status === "outside") {
       setPinError("That spot is outside Veruela. Please pin a location within the municipality.");
       return;
     }
-    setPinError("");
+    // The mapped boundary leaves out part of Veruela, so a spot just beyond
+    // it is kept and MAO confirms it.
+    setPinError(
+      status === "near" ? "This spot is just beyond Veruela's mapped boundary. It's saved, and MAO will confirm it." : ""
+    );
     setProfile((prev) => ({ ...prev, farm_lat: lat, farm_lng: lng }));
   };
 
