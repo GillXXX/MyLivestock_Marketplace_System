@@ -428,3 +428,18 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+.details-modal-fulfillment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 2px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.details-modal-fulfillment .fulfillment-badge {
+  font-size: 12.5px;
+  padding: 4px 10px;
+}

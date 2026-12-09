@@ -7,7 +7,15 @@ import DocumentViewer from "./DocumentViewer";
 import BuyerVhc from "./BuyerVhc";
 import { useNavigate } from "react-router-dom";
 import ListingReviewBadge from "./ListingReviewBadge";
+import FulfillmentBadge from "./FulfillmentBadge";
 import "./ListingDetailsModal.css";
+
+// How the buyer gets what they buy, in the buyer's words.
+const FULFILLMENT_HINTS = {
+  pickup: "You collect it at the seller's farm.",
+  delivery: "The seller delivers it to you. Any delivery fee is agreed in the deal.",
+  both: "Choose pickup at the farm or delivery when you make your offer.",
+};
 
 function formatPostedTime(time) {
   if (!time) return "";
@@ -90,6 +98,11 @@ function ListingDetailsModal({ listing, onClose, onInquire, onBuyNow }) {
           </div>
 
           <ListingReviewBadge listing={listing} variant="full" />
+
+          <div className="details-modal-fulfillment">
+            <FulfillmentBadge options={listing.fulfillment_options} />
+            <span>{FULFILLMENT_HINTS[listing.fulfillment_options] || FULFILLMENT_HINTS.both}</span>
+          </div>
 
           <div className="details-modal-stats-bar">
             {stats.map((stat) => (
