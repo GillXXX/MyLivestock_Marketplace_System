@@ -117,7 +117,7 @@ const healthDocumentsProblem = (listing) => {
   if (getCategory(listing.livestock_type, listing.category) !== "livestock") return null;
   const missing = getMissingDocuments(listing.livestock_type, listing.category, listing.documents);
   if (missing.length) {
-    const names = missing.map((key) => (key === "vet_health" ? VHC_LABEL : `the ${documentLabel(key)}`));
+    const names = missing.map((key) => (key === "vet_health" ? `the ${VHC_LABEL}` : `the ${documentLabel(key)}`));
     return `This ${String(listing.livestock_type).toLowerCase()} listing is missing ${names.join(" and ")}`;
   }
   const vhc = storedVhc(listing);

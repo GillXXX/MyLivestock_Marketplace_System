@@ -455,8 +455,8 @@ test("MAO can't publish a listing of a farmer who isn't verified (409)", async (
 
 test("MAO can't publish a live animal whose health documents are missing, incomplete or expired (409)", async () => {
   const cases = [
-    [{ documents: null }, /missing Veterinary Health Certificate/],
-    [{ documents: JSON.stringify(["/uploads/old-barangay-cert.png"]) }, /missing Veterinary Health Certificate/],
+    [{ documents: null }, /missing the Veterinary Health Certificate/],
+    [{ documents: JSON.stringify(["/uploads/old-barangay-cert.png"]) }, /missing the Veterinary Health Certificate/],
     [{ livestock_type: "Carabao" }, /certificate of ownership/i],
     [{ vhc_prc_license: null }, /incomplete/],
     [{ vhc_issued_on: "2019-01-05", vhc_expires_on: "2020-01-05" }, /expired on 2020-01-05/],
