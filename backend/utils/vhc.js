@@ -3,7 +3,7 @@
 // document; its details are the vhc_* columns (migration 0034).
 //
 // Validation mirrors frontend/src/utils/vhc.js — keep both in sync.
-const { normalizeDocuments } = require("./livestockDocRequirements");
+const { normalizeDocuments, getMissingDocuments, documentLabel } = require("./livestockDocRequirements");
 const { getCategory } = require("./productCatalog");
 const { withSignedDocuments } = require("./privateFiles");
 
@@ -108,6 +108,25 @@ const getVhcStatus = (listing) => {
   return listing.status === "Available" || listing.status === "Sold" ? "Approved" : "Pending";
 };
 
+// Why a live animal can't be sold yet, or null when its health documents
+// are complete: every required document on file (the VHC, plus the CTLC for
+// large animals), every VHC detail filled in, the VHC not expired, and the
+// listing not offering more animals than the VHC covers. Checked when MAO
+// approves a listing and when a buyer starts a deal. Farm products: null.
+const healthDocumentsProblem = (listing) => {
+  if (getCategory(listing.livestock_type, listing.category) !== "livestock") return null;
+  const missing = getMissingDocuments(listing.livestock_type, listing.category, listing.documents);
+  if (missing.length) {
+    const names = missing.map((key) => (key === "vet_health" ? VHC_LABEL : `the ${documentLabel(key)}`));
+    return `This ${String(listing.livestock_type).toLowerCase()} listing is missing ${names.join(" and ")}`;
+  }
+  const vhc = storedVhc(listing);
+  const detailError = validateVhc(vhc);
+  if (detailError) return `The ${VHC_LABEL} is incomplete: ${detailError}`;
+  if (isVhcExpired(listing)) return `The ${VHC_LABEL} expired on ${vhc.vhc_expires_on}`;
+  return listing.quantity == null ? null : validateHeadCount(vhc, listing.quantity);
+};
+
 // A listing row as its farmer sees it: dates as YYYY-MM-DD, plus vhc_status.
 const withVhc = (listing, documentsRequired = true) => {
   const status = getVhcStatus(listing);
@@ -120,6 +139,7 @@ const withVhc = (listing, documentsRequired = true) => {
 };
 
 module.exports = {
+  healthDocumentsProblem,
   VHC_LABEL,
   VHC_COLUMNS,
   today,

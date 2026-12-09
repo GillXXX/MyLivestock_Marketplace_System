@@ -1,4 +1,5 @@
 const db = require("../config/db");
+const { VHC_COLUMNS, healthDocumentsProblem } = require("../utils/vhc");
 
 const getAdminListings = async (req, res) => {
   try {
@@ -66,11 +67,17 @@ const setListingReviewStatus = async (listingId, status, reviewNote, reviewerId)
 
   if (status === "Available") {
     const [[owner]] = await db.query(
-      "SELECT u.is_verified FROM livestock_listings l JOIN users u ON u.id = l.farmer_id WHERE l.id = ?",
+      `SELECT u.is_verified, l.livestock_type, l.category, l.quantity, l.documents, ${VHC_COLUMNS.map((c) => `l.${c}`).join(", ")}
+       FROM livestock_listings l JOIN users u ON u.id = l.farmer_id WHERE l.id = ?`,
       [listingId]
     );
     if (owner && !owner.is_verified) {
       return { status: 409, message: "This farmer's account isn't verified, so the listing can't be published" };
+    }
+    // A live animal is published only with complete health documents.
+    const problem = owner && healthDocumentsProblem(owner);
+    if (problem) {
+      return { status: 409, message: `${problem}, so it can't be published. Reject it with this reason so the farmer can fix it.` };
     }
   }
 

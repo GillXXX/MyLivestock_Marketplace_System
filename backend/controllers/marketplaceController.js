@@ -1,5 +1,5 @@
 const db = require("../config/db");
-const { VHC_LABEL, VHC_COLUMNS, isVhcExpired, withVhc } = require("../utils/vhc");
+const { VHC_LABEL, VHC_COLUMNS, isVhcExpired, withVhc, healthDocumentsProblem } = require("../utils/vhc");
 const { createNotification } = require("../utils/notify");
 const { getPricePerQuantityUnit } = require("../utils/productCatalog");
 const { farmersWithAgreedDeal, applyFarmLocationPrivacy } = require("../utils/locationPrivacy");
@@ -189,7 +189,8 @@ const createTransaction = async (req, res) => {
     }
 
     const [listingRows] = await db.query(
-      "SELECT id, farmer_id, livestock_type, price, quantity, unit, weight, status, vhc_expires_on FROM livestock_listings WHERE id = ?",
+      `SELECT id, farmer_id, livestock_type, category, price, quantity, unit, weight, status, documents, ${VHC_COLUMNS.join(", ")}
+       FROM livestock_listings WHERE id = ?`,
       [listingId]
     );
 
@@ -210,6 +211,13 @@ const createTransaction = async (req, res) => {
     if (isVhcExpired(listing)) {
       return res.status(409).json({
         message: `This listing's ${VHC_LABEL} has expired. Ask the seller to upload a new one before you buy.`,
+      });
+    }
+
+    // Live animals are sold only with complete health documents.
+    if (healthDocumentsProblem(listing)) {
+      return res.status(409).json({
+        message: `This animal's health documents are incomplete, so it can't be bought yet. Ask the seller to complete the ${VHC_LABEL}.`,
       });
     }
 

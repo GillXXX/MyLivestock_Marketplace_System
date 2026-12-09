@@ -14,7 +14,9 @@ const { installFakeDb, tokenFor, fakeRes } = require("./helpers");
 const db = installFakeDb();
 
 // System Settings as VOLT ships them: the document checks only recommend
-// to MAO, and new listings wait for MAO's review.
+// to MAO, and new listings wait for MAO's review. "Require document
+// verification" is off here, to show it can't make health documents optional
+// for live animals.
 const settings = {
   auto_document_decisions: 0,
   document_verification: 0,
@@ -42,6 +44,7 @@ const app = require("../server");
 const { autoCheckListing, autoCheckAccount } = require("../utils/autoCheck");
 const { validateNewVhc, validateHeadCount } = require("../utils/vhc");
 const { submitVerification } = require("../controllers/farmerController");
+const { createListing } = require("../controllers/listingController");
 const { PUBLIC_UPLOAD_DIR } = require("../utils/storage");
 
 let server;
@@ -192,11 +195,26 @@ test("A live animal needs its breed, age, weight and health status", async () =>
   }
 });
 
+// The VHC as the listing form sends it, with its file.
+const VHC_FORM = {
+  vhcNumber: "VHC-2026-001",
+  vhcVetName: "Dr. Ana M. Reyes",
+  vhcPrcLicense: "0012345",
+  vhcHeadCount: "5",
+  vhcIssuedOn: "2026-01-05",
+  vhcExpiresOn: "2099-01-05",
+};
+const VHC_FILE = { fieldname: "doc_vet_health", mimetype: "application/pdf", size: 1000, filename: "upload-vhc.pdf" };
+
 test("A new listing is saved exactly as entered and waits for MAO; it isn't shown to buyers yet", async () => {
   answer = (sql) =>
     verifiedFarmer(sql) || (sql.includes("SELECT full_name FROM users") ? [[{ full_name: "Juan Dela Cruz" }]] : undefined);
-  const res = await call("POST", "/api/listings", { as: 2, body: GOAT });
-  assert.equal(res.status, 201);
+  const res = fakeRes();
+  await createListing(
+    { protocol: "http", get: () => "localhost", user: { id: 2 }, body: { ...GOAT, ...VHC_FORM }, files: { doc_vet_health: [VHC_FILE] } },
+    res
+  );
+  assert.equal(res.statusCode, 201);
   assert.equal(res.body.message, "Listing submitted for review");
   const [insert] = queriesLike("INSERT INTO livestock_listings");
   const [farmerId, type, , breed, age, weight, price, quantity, unit, health, location] = insert.params;
@@ -219,6 +237,32 @@ test("A new listing is saved exactly as entered and waits for MAO; it isn't show
 });
 
 // ---------- 3. The Veterinary Health Certificate (VHC) ----------
+
+test("A live animal can't be posted without its VHC, even with document verification turned off in Settings", async () => {
+  answer = verifiedFarmer;
+  const res = await call("POST", "/api/listings", { as: 2, body: { ...GOAT, ...VHC_FORM } });
+  assert.equal(res.status, 400);
+  assert.match(res.body.message, /Veterinary Health Certificate/);
+  assert.equal(queriesLike("INSERT INTO livestock_listings").length, 0);
+});
+
+test("A large animal also needs its certificate of ownership (CTLC)", async () => {
+  answer = verifiedFarmer;
+  const res = fakeRes();
+  await createListing(
+    {
+      protocol: "http",
+      get: () => "localhost",
+      user: { id: 2 },
+      body: { ...GOAT, livestockType: "Cattle", weight: "300", ...VHC_FORM },
+      files: { doc_vet_health: [VHC_FILE] },
+    },
+    res
+  );
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.message, /ownership/);
+  assert.equal(queriesLike("INSERT INTO livestock_listings").length, 0);
+});
 
 const VHC = {
   vhc_number: "VHC-2026-001",
@@ -376,8 +420,24 @@ test("When MAO verifies a farmer, VOLT records which staff member did it and whe
   assert.equal(update.params[1], 5);
 });
 
+// A listing as MAO reviews it: a goat with its VHC on file.
+const TO_REVIEW = {
+  is_verified: 1,
+  livestock_type: "Goat",
+  category: "livestock",
+  quantity: 2,
+  documents: JSON.stringify([{ type: "vet_health", url: "/private-files/upload-v.pdf" }]),
+  vhc_number: "VHC-2026-001",
+  vhc_vet_name: "Dr. Ana M. Reyes",
+  vhc_prc_license: "0012345",
+  vhc_head_count: "5",
+  vhc_issued_on: "2026-01-05",
+  vhc_expires_on: "2099-01-05",
+};
+const reviewing = (listing) => (sql) => (sql.includes("SELECT u.is_verified") ? [[{ ...TO_REVIEW, ...listing }]] : undefined);
+
 test("When MAO approves a listing, VOLT records which staff member did it and when", async () => {
-  answer = (sql) => (sql.includes("SELECT u.is_verified FROM livestock_listings") ? [[{ is_verified: 1 }]] : undefined);
+  answer = reviewing({});
   const res = await call("PUT", "/api/admin/listings/9/status", { as: 3, body: { status: "Available" } });
   assert.equal(res.status, 200);
   const [update] = queriesLike("reviewed_by = ?, reviewed_at = NOW()");
@@ -387,10 +447,33 @@ test("When MAO approves a listing, VOLT records which staff member did it and wh
 });
 
 test("MAO can't publish a listing of a farmer who isn't verified (409)", async () => {
-  answer = (sql) => (sql.includes("SELECT u.is_verified FROM livestock_listings") ? [[{ is_verified: 0 }]] : undefined);
+  answer = reviewing({ is_verified: 0 });
   const res = await call("PUT", "/api/admin/listings/9/status", { as: 3, body: { status: "Available" } });
   assert.equal(res.status, 409);
   assert.equal(queriesLike("reviewed_by = ?").length, 0);
+});
+
+test("MAO can't publish a live animal whose health documents are missing, incomplete or expired (409)", async () => {
+  const cases = [
+    [{ documents: null }, /missing Veterinary Health Certificate/],
+    [{ documents: JSON.stringify(["/uploads/old-barangay-cert.png"]) }, /missing Veterinary Health Certificate/],
+    [{ livestock_type: "Carabao" }, /certificate of ownership/i],
+    [{ vhc_prc_license: null }, /incomplete/],
+    [{ vhc_issued_on: "2019-01-05", vhc_expires_on: "2020-01-05" }, /expired on 2020-01-05/],
+    [{ quantity: 9 }, /covers 5 animal/],
+  ];
+  for (const [listing, reason] of cases) {
+    db.queries = [];
+    answer = reviewing(listing);
+    const res = await call("PUT", "/api/admin/listings/9/status", { as: 3, body: { status: "Available" } });
+    assert.equal(res.status, 409, JSON.stringify(listing));
+    assert.match(res.body.message, reason);
+    assert.equal(queriesLike("reviewed_by = ?").length, 0);
+  }
+  // A farm product needs no health document.
+  db.queries = [];
+  answer = reviewing({ livestock_type: "Eggs", category: "product", documents: null, vhc_number: null });
+  assert.equal((await call("PUT", "/api/admin/listings/9/status", { as: 3, body: { status: "Available" } })).status, 200);
 });
 
 test("Rejecting a farmer's verification needs a reason the farmer can act on", async () => {
@@ -415,7 +498,7 @@ const STORED = {
   seller_id: 2,
   seller_name: "Juan Dela Cruz",
   seller_verified: 1,
-  documents: null,
+  documents: JSON.stringify([{ type: "vet_health", url: "/private-files/upload-v.pdf" }]),
   ...VHC,
 };
 
@@ -458,6 +541,16 @@ test("A listing whose VHC has expired can't be bought until a new VHC is uploade
   const res = await buy(1, { vhc_expires_on: "2020-01-01" });
   assert.equal(res.status, 409);
   assert.equal(queriesLike("INSERT INTO transactions").length, 0);
+});
+
+test("A live animal shown without complete health documents can't be bought (409)", async () => {
+  for (const extra of [{ documents: null }, { vhc_number: null }, { livestock_type: "Cattle" }]) {
+    db.queries = [];
+    const res = await buy(1, extra);
+    assert.equal(res.status, 409, JSON.stringify(extra));
+    assert.match(res.body.message, /health documents are incomplete/);
+    assert.equal(queriesLike("INSERT INTO transactions").length, 0);
+  }
 });
 
 // ---------- 7. The Data Verification Report finds records that don't add up ----------

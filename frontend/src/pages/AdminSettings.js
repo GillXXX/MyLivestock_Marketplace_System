@@ -170,10 +170,10 @@ function AdminSettings() {
         <SettingsCard
           accent="green"
           icon={<FileCheck2 />}
-          title="Document Verification"
-          text="Require the veterinary health certificate (and proof of ownership for cattle and carabao) on livestock listings."
-          status={settings.document_verification ? "Required" : "Optional"}
-          tone={settings.document_verification ? "success" : "neutral"}
+          title="Health Documents"
+          text="Every live animal needs a complete Veterinary Health Certificate (and proof of ownership for cattle, carabao and horses) before it can be posted, approved or bought."
+          status="Always required"
+          tone="success"
         />
 
         <SettingsCard
@@ -290,15 +290,6 @@ function AdminSettings() {
             text="Admins can deactivate farmer and buyer accounts. Reactivating is always allowed."
             active={settings.account_deactivation}
             onChange={() => handleToggle("account_deactivation")}
-          />
-
-          <SettingToggle
-            accent="green"
-            icon={<FileCheck2 />}
-            title="Require document verification"
-            text="Livestock listings must include the veterinary health certificate, plus the certificate of ownership / transfer for cattle and carabao. When off, documents are optional."
-            active={settings.document_verification}
-            onChange={() => handleToggle("document_verification")}
           />
 
           <SettingToggle

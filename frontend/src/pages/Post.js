@@ -101,8 +101,8 @@ function Post() {
   // The saved document open in the viewer, or null.
   const [openDocument, setOpenDocument] = useState(null);
   const [isVerified, setIsVerified] = useState(true);
-  // System Settings > "Require document verification" (sent with the
-  // farmer profile); when off, supporting documents are optional.
+  // Sent by the server with the farmer profile. Live animals always need
+  // their health documents, so the server always sends true now.
   const [documentsRequired, setDocumentsRequired] = useState(true);
   // Open deals on this listing (edit mode): their price is worked out from
   // the type, unit, price and weight, so those are locked until they close.

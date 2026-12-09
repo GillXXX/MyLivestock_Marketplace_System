@@ -79,8 +79,7 @@ exports.getFarmerDashboard = async (req, res) => {
 
     // Live animals whose VHC the farmer has to do something about. Drafts
     // and sold-out listings don't need one until they're posted again.
-    const { document_verification } = await getSystemSettings();
-    const documentsRequired = document_verification !== 0;
+    const documentsRequired = true;
     const [vhcRows] = await db.query(
       `
       SELECT id, livestock_type, category, breed, status, review_note, documents, ${VHC_COLUMNS.join(", ")}
@@ -297,9 +296,8 @@ exports.getFarmerProfile = async (req, res) => {
       ...rows[0],
       activeListings: activeRows[0].activeListings || 0,
       totalSales: salesRows[0].totalSales || 0,
-      // System Settings > "Require document verification", so the listing
-      // form asks for the same documents the server will insist on.
-      documentsRequired: settings.document_verification !== 0,
+      // Live animals always need their health documents.
+      documentsRequired: true,
     });
   } catch (error) {
     console.log(error);

@@ -196,12 +196,10 @@ const DEFAULT_STATUS_MAP = {
   Draft: "Draft",
 };
 
-// System Settings > "Require document verification". When it is turned
-// off, supporting documents are optional for every listing.
-const getActiveDocumentRequirement = async (type, category) => {
-  const settings = await getSystemSettings();
-  return settings.document_verification === 0 ? null : getDocumentRequirement(type, category);
-};
+// Live animals always need their health documents (VHC, plus the CTLC for
+// large animals) before they can be sold; no setting turns this off. Farm
+// products need none.
+const getActiveDocumentRequirement = async (type, category) => getDocumentRequirement(type, category);
 
 // Only verified farmers sell. Sends the refusal and returns true otherwise.
 const refuseUnverified = async (farmerId, res) => {
@@ -239,10 +237,8 @@ const getMyListings = async (req, res) => {
       [farmerId]
     );
 
-    const settings = await getSystemSettings();
-
     res.json({
-      listings: listings.map((listing) => forFarmer(listing, settings.document_verification !== 0)),
+      listings: listings.map((listing) => forFarmer(listing, true)),
       stats: {
         activeListings: stats[0].activeListings,
         pendingReview: stats[0].pendingReview,
@@ -412,13 +408,10 @@ const getListingById = async (req, res) => {
     // So the edit form can lock the fields open deals depend on.
     const openDeals = await countOpenDeals(id);
 
-    const settings = await getSystemSettings();
-    const documentsRequired = settings.document_verification !== 0;
-
     res.json({
-      ...forFarmer(rows[0], documentsRequired),
+      ...forFarmer(rows[0], true),
       open_deals: openDeals,
-      documents_required: documentsRequired,
+      documents_required: true,
     });
   } catch (error) {
     console.error("Get listing error:", error);
