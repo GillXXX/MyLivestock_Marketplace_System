@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle, AlertTriangle, FileText, ShieldCheck, UserCheck, ListChecks } from "lucide-react";
+import { CheckCircle, AlertTriangle, FileText, ShieldCheck, UserCheck, ListChecks, MailCheck } from "lucide-react";
 import { API_URL } from "../config";
 import { printReport } from "../utils/printReport";
 import "./DataVerificationReport.css";
@@ -11,7 +11,31 @@ export const CERTIFICATION =
   "Municipal Agriculture Office of Veruela, including its RSBSA records, and that their names, barangays " +
   "and RSBSA numbers as recorded in VOLT are true and correct.";
 
-const ROLE_NAMES = { admin: "Administrator", mao_staff: "MAO Staff" };
+const ROLE_NAMES = { admin: "Administrator", mao_staff: "MAO Staff", farmer: "Farmer", buyer: "Buyer" };
+
+// How an account was confirmed to belong to a real person.
+export const METHOD_LABELS = {
+  email_code: "Email code",
+  google: "Google account",
+  before_record: "Before this record",
+  sample: "Sample data",
+};
+
+const dateTimeOf = (value) => (value ? new Date(value).toLocaleString() : "");
+
+// Explains the registration record: what it proves and how emails are
+// protected. Shared by the page and the printed report.
+export const registrationNote = (reg) =>
+  [
+    "Every farmer and buyer account is opened only after the person enters a 6-digit code sent to their email, or signs in with a Google account whose email Google has verified.",
+    "Each code VOLT sends is recorded with the time and the ID the mail server gave it, which matches the email in the Sent folder of VOLT's Gmail account; the code itself is never kept.",
+    reg.recordStarted
+      ? `Accounts registered before ${dateOf(reg.recordStarted)} are shown as "Before this record" and are checked in that Sent folder.`
+      : "",
+    "Email addresses are partly hidden to protect privacy under the Data Privacy Act of 2012.",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
 // How the records in VOLT were verified and by whom, plus integrity checks
 // that should each find nothing. Exported as a report for MAO to check
@@ -57,6 +81,15 @@ function DataVerificationReport() {
   if (!report) return card(<p className="dv-note">Loading the data verification report...</p>);
 
   const { farmers, listings, systemChecks, integrity, reviewers, verifiedFarmers } = report;
+  const reg = report.registrations?.available ? report.registrations : null;
+  const registrationColumns = [
+    { label: "Account", value: (a) => a.email },
+    { label: "Role", value: (a) => ROLE_NAMES[a.role] || a.role },
+    { label: "Verified With", value: (a) => METHOD_LABELS[a.method] || a.method },
+    { label: "Code Sent", value: (a) => dateTimeOf(a.code_sent_at) },
+    { label: "Code Entered", value: (a) => dateTimeOf(a.code_verified_at) },
+    { label: "Registered", value: (a) => dateOf(a.registered_at) },
+  ];
   const problems = integrity.filter((check) => check.count > 0);
   const flagged = systemChecks.accounts.problemFound + systemChecks.listings.problemFound;
   // Farm pins just beyond the mapped Veruela boundary (which leaves out part
@@ -84,6 +117,16 @@ function DataVerificationReport() {
           ],
           rows: integrity,
         },
+        ...(reg
+          ? [
+              {
+                title: "Registration Verification",
+                note: `${reg.codesSent} codes sent (${reg.codesSentThroughMailServer} accepted by the mail server), ${reg.codesVerified} entered correctly, ${reg.codesThatOpenedAccount} opened an account. Accounts: ${reg.accounts.emailCode} by email code, ${reg.accounts.google} by Google, ${reg.accounts.beforeRecord} before this record, ${reg.accounts.sample} sample data. ${registrationNote(reg)}`,
+                columns: registrationColumns,
+                rows: reg.list,
+              },
+            ]
+          : []),
         {
           title: "Who Verified the Records",
           columns: [
@@ -211,6 +254,73 @@ function DataVerificationReport() {
         </table>
       </div>
       {pinNote && <p className="dv-note">{pinNote}</p>}
+
+      <h4 className="barangay-list-title">
+        <MailCheck size={16} />
+        Registration verification
+        {reg && <span>{reg.accounts.total}</span>}
+      </h4>
+      {!reg ? (
+        <p className="dv-note">
+          The record of emailed verification codes starts once the database update (migration 0041) is applied.
+        </p>
+      ) : (
+        <>
+          <div className="dv-figures">
+            <div>
+              <strong>{reg.codesSent}</strong>
+              <span>Verification codes sent</span>
+              <em>{reg.codesSentThroughMailServer} accepted by the mail server</em>
+            </div>
+            <div>
+              <strong>{reg.codesVerified}</strong>
+              <span>Codes entered correctly</span>
+              <em>{reg.codesThatOpenedAccount} opened an account</em>
+            </div>
+            <div>
+              <strong>
+                {reg.accounts.emailCode + reg.accounts.google} <small>of {reg.accounts.total}</small>
+              </strong>
+              <span>Accounts verified on record</span>
+              <em>
+                {reg.accounts.emailCode} by email code · {reg.accounts.google} by Google
+              </em>
+            </div>
+            <div>
+              <strong>{reg.accounts.beforeRecord}</strong>
+              <span>Registered before this record</span>
+              <em>{reg.accounts.sample} sample accounts</em>
+            </div>
+          </div>
+          <p className="dv-note">{registrationNote(reg)}</p>
+          <div className="barangay-table-wrap">
+            <table className="barangay-table dv-registrations">
+              <thead>
+                <tr>
+                  {registrationColumns.map((c) => (
+                    <th key={c.label}>{c.label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {reg.list.length === 0 ? (
+                  <tr>
+                    <td colSpan={registrationColumns.length}>No farmer or buyer accounts yet.</td>
+                  </tr>
+                ) : (
+                  reg.list.map((a) => (
+                    <tr key={a.id}>
+                      {registrationColumns.map((c) => (
+                        <td key={c.label}>{c.value(a) || "—"}</td>
+                      ))}
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
 
       <h4 className="barangay-list-title">
         <UserCheck size={16} />

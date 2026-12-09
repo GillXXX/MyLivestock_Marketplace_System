@@ -9,7 +9,8 @@
     "seed": "node scripts/seed.js",
     "test:security": "node --test --test-reporter=spec test/security.test.js",
     "test:data": "node --test --test-reporter=spec test/dataAccuracy.test.js",
-    "test:map": "node --test --test-reporter=spec test/mapAccuracy.test.js"
+    "test:map": "node --test --test-reporter=spec test/mapAccuracy.test.js",
+    "test:registration": "node --test --test-reporter=spec test/emailVerification.test.js"
   },
   "keywords": [],
   "author": "",

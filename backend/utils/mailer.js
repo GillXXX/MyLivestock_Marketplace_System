@@ -45,15 +45,17 @@ const sendPasswordResetEmail = async (to, resetUrl) => {
   });
 };
 
-// Verifies a new email address during registration.
+// Verifies a new email address during registration. Returns the ID the
+// mail server gave the email (null when email is disabled), which is kept
+// as proof the code was sent.
 const sendRegistrationCodeEmail = async (to, code) => {
   if (!transporter) {
     console.log(`[email disabled — no EMAIL_HOST set] Registration code for ${to}:`);
     console.log(code);
-    return;
+    return null;
   }
 
-  await transporter.sendMail({
+  const info = await transporter.sendMail({
     from: process.env.EMAIL_FROM || "VOLT <no-reply@herdmarket.local>",
     to,
     subject: "Your VOLT verification code",
@@ -69,6 +71,7 @@ const sendRegistrationCodeEmail = async (to, code) => {
       </div>
     `,
   });
+  return info?.messageId || null;
 };
 
 module.exports = { sendPasswordResetEmail, sendRegistrationCodeEmail };

@@ -9,6 +9,8 @@ const { normalizeDocuments } = require("../utils/livestockDocRequirements");
 const { VHC_COLUMNS, storedVhc, today } = require("../utils/vhc");
 const { normalizePrc, isAutoVerified, parseAutoCheck } = require("../utils/autoCheck");
 const { farmPinStatus } = require("../utils/veruelaMap");
+const { maskEmail, forgetUnusedEmails } = require("../utils/emailVerificationLog");
+const { readSampleEmails } = require("../utils/sampleAccounts");
 
 // How many record numbers to list under a check that found something.
 const MAX_IDS = 50;
@@ -42,6 +44,76 @@ const integrityCheck = (key, label, meaning, records, prefix) => ({
   count: records.length,
   ids: records.slice(0, MAX_IDS).map((r) => `${prefix}-${r.id}`),
 });
+
+// How each farmer and buyer account was confirmed to belong to a real
+// person: a code emailed to them (recorded since migration 0041), or a
+// Google account Google had verified. Emails are shown masked.
+const registrationVerification = async () => {
+  await forgetUnusedEmails();
+  let codes;
+  try {
+    [codes] = await db.query(
+      "SELECT id, email, sent_at, message_id, verified_at, user_id FROM email_verification_log ORDER BY id"
+    );
+  } catch (error) {
+    if (error.code === "ER_NO_SUCH_TABLE") return { available: false };
+    throw error;
+  }
+
+  const [users] = await db.query(
+    `SELECT id, email, role, google_sub, created_at, is_active
+     FROM users WHERE role IN ('farmer', 'buyer') ORDER BY created_at, id`
+  );
+
+  const sample = new Set(readSampleEmails());
+  const codesOf = new Map();
+  for (const c of codes) {
+    if (!c.user_id) continue;
+    if (!codesOf.has(c.user_id)) codesOf.set(c.user_id, []);
+    codesOf.get(c.user_id).push(c);
+  }
+
+  const accounts = users.map((u) => {
+    const own = codesOf.get(u.id) || [];
+    const used = own.filter((c) => c.verified_at).pop() || own[own.length - 1];
+    const method = sample.has(String(u.email).toLowerCase())
+      ? "sample"
+      : u.google_sub
+      ? "google"
+      : used
+      ? "email_code"
+      : "before_record";
+    return {
+      id: u.id,
+      email: maskEmail(u.email),
+      role: u.role,
+      method,
+      code_sent_at: used ? used.sent_at : null,
+      code_verified_at: used ? used.verified_at : null,
+      sent_through_mail_server: Boolean(used && used.message_id),
+      registered_at: u.created_at,
+      is_active: u.is_active,
+    };
+  });
+  const byMethod = (m) => accounts.filter((a) => a.method === m).length;
+
+  return {
+    available: true,
+    recordStarted: codes.length ? codes[0].sent_at : null,
+    codesSent: codes.length,
+    codesSentThroughMailServer: codes.filter((c) => c.message_id).length,
+    codesVerified: codes.filter((c) => c.verified_at).length,
+    codesThatOpenedAccount: codes.filter((c) => c.user_id).length,
+    accounts: {
+      total: accounts.length,
+      emailCode: byMethod("email_code"),
+      google: byMethod("google"),
+      beforeRecord: byMethod("before_record"),
+      sample: byMethod("sample"),
+    },
+    list: accounts,
+  };
+};
 
 const getDataVerificationReport = async (req, res) => {
   try {
@@ -232,6 +304,7 @@ const getDataVerificationReport = async (req, res) => {
     }
 
     const verified = farmers.filter((f) => f.is_verified);
+    const registrations = await registrationVerification();
 
     res.json({
       generatedAt: new Date().toISOString(),
@@ -267,6 +340,7 @@ const getDataVerificationReport = async (req, res) => {
         listings: autoCheckCounts(listings),
       },
       integrity,
+      registrations,
       reviewers: [...reviewers.values()].sort((a, b) => a.name.localeCompare(b.name)),
       verifiedFarmers: verified.map((f) => ({
         id: f.id,

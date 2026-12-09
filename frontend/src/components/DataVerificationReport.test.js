@@ -33,3 +33,34 @@ test("points to the records a check found, and to verifications with no reviewer
   expect(screen.getByText("Not recorded")).toBeInTheDocument();
   expect(screen.getAllByText("Maria Santos").length).toBeGreaterThan(0);
 });
+
+const registrations = {
+  available: true,
+  recordStarted: "2026-12-01T08:00:00Z",
+  codesSent: 3,
+  codesSentThroughMailServer: 3,
+  codesVerified: 2,
+  codesThatOpenedAccount: 2,
+  accounts: { total: 3, emailCode: 1, google: 1, beforeRecord: 1, sample: 0 },
+  list: [
+    { id: 11, email: "ju***@gmail.com", role: "farmer", method: "email_code", code_sent_at: "2026-12-01T08:00:00Z", code_verified_at: "2026-12-01T08:02:00Z", registered_at: "2026-12-01T08:05:00Z" },
+    { id: 13, email: "pe***@gmail.com", role: "buyer", method: "google", code_sent_at: null, code_verified_at: null, registered_at: "2026-12-04T08:00:00Z" },
+    { id: 10, email: "ol***@gmail.com", role: "buyer", method: "before_record", code_sent_at: null, code_verified_at: null, registered_at: "2026-11-20T08:00:00Z" },
+  ],
+};
+
+test("shows how each account was verified, with partly hidden emails", async () => {
+  showWith({ ...report([check("a", 0)]), registrations });
+  expect(await screen.findByText("Registration verification")).toBeInTheDocument();
+  expect(screen.getByText("ju***@gmail.com")).toBeInTheDocument();
+  expect(screen.getByText("Email code")).toBeInTheDocument();
+  expect(screen.getByText("Google account")).toBeInTheDocument();
+  expect(screen.getByText("Before this record")).toBeInTheDocument();
+  expect(screen.getByText("Verification codes sent")).toBeInTheDocument();
+  expect(screen.getByText(/the code itself is never kept/)).toBeInTheDocument();
+});
+
+test("explains that the record starts once the database update is applied", async () => {
+  showWith({ ...report([check("a", 0)]), registrations: { available: false } });
+  expect(await screen.findByText(/migration 0041/)).toBeInTheDocument();
+});

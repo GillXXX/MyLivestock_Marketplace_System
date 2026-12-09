@@ -30,7 +30,7 @@ function PrivacyNotice() {
           DATA PRIVACY
         </span>
         <h1>Privacy Notice</h1>
-        <p className="privacy-updated">Last updated: October 15, 2026</p>
+        <p className="privacy-updated">Last updated: December 10, 2026</p>
 
         <p>
           VOLT (Veruela Online Livestock Trade) is a livestock marketplace for Veruela, Agusan del Sur,
@@ -45,6 +45,11 @@ function PrivacyNotice() {
             <strong>Account details:</strong> your name, email address, phone number, and role (farmer or
             buyer). Passwords are stored only in hashed form. If you sign in with Google, we receive your
             name and email from Google.
+          </li>
+          <li>
+            <strong>Email verification record:</strong> when you register with your email, the time the
+            6-digit code was sent to you, the ID the mail server gave that email, and the time you entered
+            the code. The code itself is not kept.
           </li>
           <li>
             <strong>Farmer profile:</strong> your barangay, purok, and sitio or street, a map pin of your
@@ -76,6 +81,10 @@ function PrivacyNotice() {
         <h2>Why we collect it</h2>
         <ul>
           <li>To create and secure your account and let you sign in.</li>
+          <li>
+            To show MAO that each account was opened by a real person who received the code at that email
+            address. In reports, email addresses are partly hidden (for example, ju***@gmail.com).
+          </li>
           <li>
             To let MAO verify that farmers are real residents of Veruela and that livestock listings have a
             valid health certificate.
@@ -124,6 +133,10 @@ function PrivacyNotice() {
           Your information is kept while your account is active. Listings, deals, and messages are kept as
           records of livestock trading in Veruela for MAO monitoring. An account that has such records can
           be deactivated, so it can no longer be used, but those records stay in the system.
+        </p>
+        <p>
+          The email verification record is deleted together with your account. If a code was sent but no
+          account was made, the email address is removed from the record after 30 days.
         </p>
 
         <h2>Your rights</h2>

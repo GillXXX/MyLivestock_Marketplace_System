@@ -4,6 +4,7 @@ const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const { createNotification } = require("../utils/notify");
 const { sendPasswordResetEmail, sendRegistrationCodeEmail } = require("../utils/mailer");
+const { recordCodeSent, recordCodeVerified, recordAccountCreated } = require("../utils/emailVerificationLog");
 const { isSampleEmail } = require("../utils/sampleAccounts");
 const googleAuth = require("../utils/googleAuth");
 const { SESSION_TTL_MS, setSessionCookie, clearSessionCookie } = require("../utils/sessionCookie");
@@ -104,7 +105,8 @@ const issueRegistrationCode = async (email) => {
     [email, hashOtp(otp), otpExpires]
   );
 
-  await sendRegistrationCodeEmail(email, otp);
+  const messageId = await sendRegistrationCodeEmail(email, otp);
+  await recordCodeSent(email, messageId);
 };
 
 // Registration order: email -> verify the emailed code -> only then choose
@@ -175,6 +177,7 @@ const verifyRegistrationCode = async (req, res) => {
     }
 
     await db.query("UPDATE registration_codes SET verified = 1 WHERE id = ?", [pending.id]);
+    await recordCodeVerified(email);
 
     res.json({ message: "Email verified. Please choose a password.", email });
   } catch (error) {
@@ -248,6 +251,7 @@ const completeRegistration = async (req, res) => {
     );
 
     await db.query("DELETE FROM registration_codes WHERE id = ?", [pending.id]);
+    await recordAccountCreated(email, result.insertId);
 
     await createNotification(
       "User Registration",
