@@ -43,6 +43,8 @@ export const registrationNote = (reg) =>
 function DataVerificationReport() {
   const [report, setReport] = useState(null);
   const [message, setMessage] = useState("");
+  // Which accounts the registration table shows, e.g. only Google sign-ins.
+  const [method, setMethod] = useState("all");
 
   useEffect(() => {
     const load = async () => {
@@ -90,6 +92,7 @@ function DataVerificationReport() {
     { label: "Code Entered", value: (a) => dateTimeOf(a.code_verified_at) },
     { label: "Registered", value: (a) => dateOf(a.registered_at) },
   ];
+  const shownAccounts = reg ? reg.list.filter((a) => method === "all" || a.method === method) : [];
   const problems = integrity.filter((check) => check.count > 0);
   const flagged = systemChecks.accounts.problemFound + systemChecks.listings.problemFound;
   // Farm pins just beyond the mapped Veruela boundary (which leaves out part
@@ -293,6 +296,23 @@ function DataVerificationReport() {
             </div>
           </div>
           <p className="dv-note">{registrationNote(reg)}</p>
+          <div className="dv-filter" role="group" aria-label="Show accounts verified with">
+            {[
+              ["all", `All (${reg.accounts.total})`],
+              ["email_code", `Email code (${reg.accounts.emailCode})`],
+              ["google", `Google account (${reg.accounts.google})`],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                className={method === key ? "active" : ""}
+                aria-pressed={method === key}
+                onClick={() => setMethod(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <div className="barangay-table-wrap">
             <table className="barangay-table dv-registrations">
               <thead>
@@ -303,12 +323,16 @@ function DataVerificationReport() {
                 </tr>
               </thead>
               <tbody>
-                {reg.list.length === 0 ? (
+                {shownAccounts.length === 0 ? (
                   <tr>
-                    <td colSpan={registrationColumns.length}>No farmer or buyer accounts yet.</td>
+                    <td colSpan={registrationColumns.length}>
+                      {method === "all"
+                        ? "No farmer or buyer accounts yet."
+                        : `No accounts verified with ${METHOD_LABELS[method].toLowerCase()} yet.`}
+                    </td>
                   </tr>
                 ) : (
-                  reg.list.map((a) => (
+                  shownAccounts.map((a) => (
                     <tr key={a.id}>
                       {registrationColumns.map((c) => (
                         <td key={c.label}>{c.value(a) || "—"}</td>

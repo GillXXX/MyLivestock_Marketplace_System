@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import DataVerificationReport from "./DataVerificationReport";
 
 const check = (key, count, ids = []) => ({ key, label: `Check ${key}`, meaning: "Why it matters", count, ids });
@@ -58,6 +58,15 @@ test("shows how each account was verified, with partly hidden emails", async () 
   expect(screen.getByText("Before this record")).toBeInTheDocument();
   expect(screen.getByText("Verification codes sent")).toBeInTheDocument();
   expect(screen.getByText(/the code itself is never kept/)).toBeInTheDocument();
+});
+
+test("can show only the accounts that signed in with Google", async () => {
+  showWith({ ...report([check("a", 0)]), registrations });
+  fireEvent.click(await screen.findByRole("button", { name: "Google account (1)" }));
+  expect(screen.getByText("pe***@gmail.com")).toBeInTheDocument();
+  expect(screen.queryByText("ju***@gmail.com")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "All (3)" }));
+  expect(screen.getByText("ju***@gmail.com")).toBeInTheDocument();
 });
 
 test("explains that the record starts once the database update is applied", async () => {

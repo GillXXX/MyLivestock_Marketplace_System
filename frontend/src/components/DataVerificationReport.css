@@ -37,6 +37,30 @@
   color: #8a5a00;
 }
 
+.dv-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 10px;
+}
+
+.dv-filter button {
+  padding: 7px 12px;
+  border: 1px solid #e8e2d4;
+  border-radius: 999px;
+  background: #fff;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dv-filter button.active {
+  border-color: #0f3d2e;
+  background: #0f3d2e;
+  color: #fff;
+}
+
 .dv-figures {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
