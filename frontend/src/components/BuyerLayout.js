@@ -14,6 +14,7 @@ import {
   Settings,
   LogOut,
   ChevronRight,
+  LifeBuoy,
 } from "lucide-react";
 
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -194,6 +195,11 @@ function BuyerLayout() {
             <Link className={isActive("/buyer-settings")} to="/buyer-settings">
               <Settings size={20} />
               <span>Settings</span>
+            </Link>
+
+            <Link className={isActive("/buyer-help")} to="/buyer-help">
+              <LifeBuoy size={20} />
+              <span>Help</span>
             </Link>
           </nav>
 

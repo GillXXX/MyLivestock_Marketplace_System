@@ -1,0 +1,371 @@
+/* Veterinary Health Certificate (VHC) on the farmer pages: the form fields,
+   the status badge and panel, and the "Upload new VHC" window. */
+.vhc-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  text-align: left;
+}
+
+.vhc-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  text-align: left;
+}
+
+.vhc-fields .vhc-field:first-child {
+  grid-column: 1 / -1;
+}
+
+.vhc-field > label:first-child {
+  color: #0f3d2e;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.vhc-field label span {
+  color: #667085;
+  font-weight: 500;
+}
+
+.vhc-fields input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1.5px solid #e5e1d6;
+  border-radius: 12px;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+  font-size: 14px;
+}
+
+.vhc-fields input:focus {
+  border-color: #0f3d2e;
+  outline: 2px solid rgba(15, 61, 46, 0.15);
+}
+
+.vhc-fields input[aria-invalid="true"] {
+  border-color: #b42318;
+}
+
+.vhc-field .vhc-error,
+.vhc-error {
+  margin: 0;
+  color: #b42318;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.vhc-progress {
+  margin: 14px 0;
+  text-align: left;
+}
+
+.vhc-progress-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8e2d4;
+}
+
+.vhc-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #0f3d2e;
+  transition: width 0.2s ease;
+}
+
+.vhc-progress small {
+  display: block;
+  margin-top: 5px;
+  color: #667085;
+  font-size: 12.5px;
+}
+
+.vhc-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fdf3e1;
+  color: #8a5a00;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.vhc-badge.approved {
+  background: #e4f3ea;
+  color: #14613f;
+}
+
+.vhc-badge.rejected,
+.vhc-badge.expired {
+  background: #ffe5e5;
+  color: #b42318;
+}
+
+.vhc-badge.missing {
+  background: #eef0ee;
+  color: #475467;
+}
+
+.vhc-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff4e0;
+  color: #8a5a00;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.vhc-notice.rejected {
+  background: #fef3f2;
+  color: #b42318;
+}
+
+.vhc-notice svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.vhc-panel {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border: 1px solid #e8e2d4;
+  border-radius: 16px;
+}
+
+.vhc-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.vhc-panel-head h4 {
+  margin: 0;
+  color: #0f3d2e;
+  font-size: 14px;
+}
+
+.vhc-panel dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin: 0 0 12px;
+}
+
+.vhc-panel dt {
+  color: #667085;
+  font-size: 12px;
+}
+
+.vhc-panel dd {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.vhc-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #0f3d2e;
+  color: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.vhc-upload-btn.wide {
+  width: 100%;
+  margin-top: 16px;
+}
+
+.vhc-upload-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Compact line on a listing card, shown only when the VHC needs action. */
+.vhc-card-alert {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 38px;
+  margin: 8px 0 10px;
+  padding: 6px 10px;
+  border: 1px solid #f3c9c5;
+  border-radius: 12px;
+  background: #fef3f2;
+  color: #b42318;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vhc-card-alert.missing {
+  border-color: #ecd9b4;
+  background: #fff8ea;
+  color: #8a5a00;
+}
+
+.vhc-card-reason {
+  margin: 8px 0 0;
+  color: #b42318;
+  font-size: 12.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.vhc-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(7, 33, 23, 0.6);
+}
+
+.vhc-modal {
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 30px 80px rgba(7, 31, 22, 0.4);
+}
+
+.vhc-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 3px solid #d7a24d;
+  background: #0f3d2e;
+}
+
+.vhc-modal-head h3 {
+  margin: 0;
+  color: #fff;
+  font-size: 18px;
+}
+
+.vhc-modal-head p {
+  margin: 3px 0 0;
+  color: #f0d7a8;
+  font-size: 13px;
+}
+
+.vhc-modal-close {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  cursor: pointer;
+}
+
+.vhc-modal form {
+  padding: 18px 20px 20px;
+}
+
+.vhc-modal form > .vhc-field {
+  margin-top: 12px;
+}
+
+.vhc-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1.5px dashed #b9c8bd;
+  border-radius: 12px;
+  background: #f8f5ec;
+  color: #0f3d2e;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.vhc-file svg {
+  flex-shrink: 0;
+}
+
+.vhc-file span {
+  overflow: hidden;
+  color: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vhc-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.vhc-file:has(+ .vhc-file-input:focus-visible) {
+  outline: 2px solid #d7a24d;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .vhc-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .vhc-modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .vhc-modal {
+    max-height: 92vh;
+    border-radius: 22px 22px 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vhc-progress-track span {
+    transition: none;
+  }
+}

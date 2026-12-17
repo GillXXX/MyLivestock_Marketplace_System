@@ -15,6 +15,7 @@ import {
   LogOut,
   Menu,
   X,
+  LifeBuoy,
 } from "lucide-react";
 
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -129,7 +130,7 @@ function AdminLayout() {
           </Link>
 
           <p className="nav-group-label">Insights</p>
-          <Link className={isActive("/admin-map")} to="/admin-map">
+          <Link className={location.pathname.startsWith("/admin-map") ? "active" : ""} to="/admin-map">
             <MapPin size={20} /> Map Monitoring
           </Link>
 
@@ -154,6 +155,10 @@ function AdminLayout() {
               <KeyRound size={20} /> My Account
             </Link>
           )}
+
+          <Link className={isActive("/admin-help")} to="/admin-help">
+            <LifeBuoy size={20} /> Help
+          </Link>
         </nav>
 
         <button

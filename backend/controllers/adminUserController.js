@@ -1,7 +1,8 @@
 const db = require("../config/db");
+const { isAutoVerified, parseAutoCheck } = require("../utils/autoCheck");
 const { createNotification } = require("../utils/notify");
 const { getSystemSettings } = require("../utils/systemSettings");
-const { withSignedUrls } = require("../utils/privateFiles");
+const { withSignedUrls, deletePrivateFiles } = require("../utils/privateFiles");
 
 const getAdminUsers = async (req, res) => {
   try {
@@ -23,6 +24,7 @@ const getAdminUsers = async (req, res) => {
         u.verification_status,
         u.verification_note,
         u.verification_submitted_at,
+        u.rsbsa_number,
         u.created_at,
         COUNT(l.id) AS listings
       FROM users u
@@ -67,7 +69,7 @@ const getAdminUsers = async (req, res) => {
 const deleteUser = async (req, res) => {
   try {
     const [[user]] = await db.query(
-      "SELECT id FROM users WHERE id = ? AND role NOT IN ('admin', 'mao_staff')",
+      "SELECT id, verification_document FROM users WHERE id = ? AND role NOT IN ('admin', 'mao_staff')",
       [req.params.id]
     );
 
@@ -86,6 +88,9 @@ const deleteUser = async (req, res) => {
       }
       throw error;
     }
+
+    deletePrivateFiles(user.verification_document);
+    await db.query("DELETE FROM document_fingerprints WHERE user_id = ?", [user.id]);
 
     res.json({ message: "User deleted successfully" });
   } catch (error) {
@@ -112,17 +117,26 @@ const getFarmerVerificationQueue = async (req, res) => {
         profile_image,
         verification_document,
         verification_submitted_at,
+        rsbsa_number,
+        verification_status,
+        verification_reviewed_by,
+        auto_check,
         created_at
       FROM users
-      WHERE role = 'farmer' AND verification_status = 'Pending'
+      WHERE role = 'farmer' AND (verification_status = 'Pending'
+        OR (verification_status = 'Approved' AND verification_reviewed_by IS NULL AND auto_check IS NOT NULL))
       ORDER BY verification_submitted_at ASC
     `);
 
+    const pending = farmers.filter((farmer) => farmer.verification_status === "Pending");
+    const autoVerified = farmers.filter(isAutoVerified);
+
     for (const farmer of farmers) {
       farmer.verification_document = withSignedUrls(farmer.verification_document);
+      farmer.auto_check = parseAutoCheck(farmer.auto_check);
     }
 
-    res.json({ farmers });
+    res.json({ farmers: pending, autoVerified });
   } catch (error) {
     console.error("Farmer verification queue error:", error);
     res.status(500).json({ message: "Server error loading farmer verifications" });
@@ -135,31 +149,39 @@ const REJECT_REASON_MAX_LENGTH = 500;
 // also verify a farmer directly, as before.
 const findFarmerToReview = async (req) => {
   const [[user]] = await db.query(
-    "SELECT id, full_name, verification_status FROM users WHERE id = ? AND role = 'farmer'",
+    "SELECT id, full_name, verification_status, verification_reviewed_by, is_verified, auto_check, verification_document FROM users WHERE id = ? AND role = 'farmer'",
     [req.params.id]
   );
 
   if (!user) return { error: { status: 404, message: "Farmer not found" } };
 
-  if (req.user.role !== "admin" && user.verification_status !== "Pending") {
+  if (req.user.role !== "admin" && user.verification_status !== "Pending" && !isAutoVerified(user)) {
     return { error: { status: 409, message: "This farmer has no verification request waiting for review" } };
   }
 
   return { user };
 };
 
+const CHANGED_MESSAGE = "This verification just changed. Please reload the page and check it again.";
+
 const verifyUser = async (req, res) => {
   try {
     const { user, error } = await findFarmerToReview(req);
     if (error) return res.status(error.status).json({ message: error.message });
 
-    await db.query(
+    if (!user.verification_document) {
+      return res.status(409).json({ message: "This farmer hasn't submitted an ID and barangay certificate yet" });
+    }
+
+    // Not if they changed since they were opened.
+    const [updated] = await db.query(
       `UPDATE users
        SET is_verified = 1, verification_status = 'Approved', verification_note = NULL,
            verification_reviewed_by = ?, verification_reviewed_at = NOW()
-       WHERE id = ?`,
-      [req.user.id, user.id]
+       WHERE id = ? AND verification_status <=> ? AND verification_document <=> ?`,
+      [req.user.id, user.id, user.verification_status, user.verification_document]
     );
+    if (!updated.affectedRows) return res.status(409).json({ message: CHANGED_MESSAGE });
 
     res.json({ message: "Farmer verified successfully" });
   } catch (error) {
@@ -183,13 +205,22 @@ const rejectVerification = async (req, res) => {
     const { user, error } = await findFarmerToReview(req);
     if (error) return res.status(error.status).json({ message: error.message });
 
-    await db.query(
+    const [updated] = await db.query(
       `UPDATE users
        SET is_verified = 0, verification_status = 'Rejected', verification_note = ?,
            verification_reviewed_by = ?, verification_reviewed_at = NOW()
-       WHERE id = ?`,
-      [reason, req.user.id, user.id]
+       WHERE id = ? AND verification_status <=> ? AND verification_document <=> ?`,
+      [reason, req.user.id, user.id, user.verification_status, user.verification_document]
     );
+    if (!updated.affectedRows) return res.status(409).json({ message: CHANGED_MESSAGE });
+
+    // A farmer who lost their verification can't keep selling.
+    if (user.is_verified) {
+      await db.query(
+        "UPDATE livestock_listings SET status = 'Pending', auto_approved_at = NULL, reviewed_by = ?, reviewed_at = NULL WHERE farmer_id = ? AND status = 'Available'",
+        [req.user.id, user.id]
+      );
+    }
 
     await createNotification(
       "Verification Request",

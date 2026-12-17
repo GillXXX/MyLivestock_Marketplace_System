@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   ImagePlus,
@@ -14,11 +14,17 @@ import {
   UploadCloud,
   AlertTriangle,
   Hash,
+  Store,
+  Truck,
   X,
 } from "lucide-react";
 
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { getDocumentRequirement, formatRequirementMessage } from "../utils/livestockDocRequirements";
+import {
+  DOCUMENT_TYPES,
+  getDocumentRequirement,
+  normalizeDocuments,
+} from "../utils/livestockDocRequirements";
 import {
   LIVESTOCK_TYPES,
   FARM_PRODUCT_TYPES,
@@ -33,8 +39,45 @@ import {
   getCategory,
 } from "../utils/productCatalog";
 import { API_URL } from "../config";
+import { FULFILLMENT_CHOICES } from "../utils/dealTerms";
 import useGoBack from "../utils/useGoBack";
+import { loadListingDraft, saveListingDraft, clearListingDraft } from "../utils/listingDraft";
+import DocumentViewer from "../components/DocumentViewer";
+import VhcFields, { UploadProgress } from "../components/VhcFields";
+import {
+  EMPTY_VHC,
+  VHC_LABEL,
+  VHC_FILE_TYPES,
+  farmerDocumentLabel,
+  farmerRequirementMessage,
+  pickVhc,
+  sameVhc,
+  uploadForm,
+  validateVhc,
+  validateVhcFile,
+  vhcFromListing,
+} from "../utils/vhc";
+import { VERUELA_BARANGAYS, barangayLocation, toBarangayLocation } from "../utils/veruelaGeo";
 import "./Post.css";
+
+const EMPTY_FORM = {
+  unit: "head",
+  breed: "",
+  age: "",
+  weight: "",
+  price: "",
+  quantity: "",
+  healthStatus: "",
+  location: "",
+  fulfillmentOptions: "pickup",
+  description: "",
+  imageUrl: "",
+  ...EMPTY_VHC,
+};
+
+// Fields that feed an open deal's price, so a saved draft mustn't change
+// them while the listing has one (the form locks them too).
+const DEAL_LOCKED_FIELDS = ["unit", "price", "weight"];
 
 function Post() {
   const navigate = useNavigate();
@@ -45,13 +88,21 @@ function Post() {
   const [loading, setLoading] = useState(false);
   const [loadingListing, setLoadingListing] = useState(isEditMode);
   const [message, setMessage] = useState("");
+  // VHC problems by field ("file" for the upload), and how much of the form
+  // has been uploaded (0-100), or null when nothing is being sent.
+  const [vhcErrors, setVhcErrors] = useState({});
+  const [uploadProgress, setUploadProgress] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
-  const [selectedDocuments, setSelectedDocuments] = useState([]);
+  // Files chosen in this session, one per document type: { vet_health: File, ... }.
+  const [selectedDocuments, setSelectedDocuments] = useState({});
   const [existingImageUrl, setExistingImageUrl] = useState("");
+  // The listing's saved documents as [{ type, url }] (edit mode).
   const [existingDocuments, setExistingDocuments] = useState([]);
+  // The saved document open in the viewer, or null.
+  const [openDocument, setOpenDocument] = useState(null);
   const [isVerified, setIsVerified] = useState(true);
-  // System Settings > "Require document verification" (sent with the
-  // farmer profile); when off, supporting documents are optional.
+  // Sent by the server with the farmer profile. Live animals always need
+  // their health documents, so the server always sends true now.
   const [documentsRequired, setDocumentsRequired] = useState(true);
   // Open deals on this listing (edit mode): their price is worked out from
   // the type, unit, price and weight, so those are locked until they close.
@@ -62,18 +113,63 @@ function Post() {
   const [typeChoice, setTypeChoice] = useState("");
   const [customType, setCustomType] = useState("");
 
-  const [formData, setFormData] = useState({
-    unit: "head",
-    breed: "",
-    age: "",
-    weight: "",
-    price: "",
-    quantity: "",
-    healthStatus: "",
-    location: "",
-    description: "",
-    imageUrl: "",
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
+
+  // Auto-saved draft (utils/listingDraft.js). edited is set once the farmer
+  // changes something, so just opening the form never writes a draft;
+  // original is what the form started from, for "Discard changes".
+  const edited = useRef(false);
+  const original = useRef({ typeChoice: "", customType: "", formData: EMPTY_FORM });
+  const [restoredAt, setRestoredAt] = useState(null);
+
+  const applyForm = ({ typeChoice: nextType, customType: nextCustom, formData: nextForm }) => {
+    setTypeChoice(nextType);
+    setCustomType(nextCustom);
+    setFormData(nextForm);
+  };
+
+  // Puts a saved draft over what the form started with. With an open deal,
+  // the type and the price fields keep their saved-on-server values.
+  const restoreDraft = (start, locked) => {
+    const draft = loadListingDraft(id);
+    if (!draft) return;
+
+    const formFromDraft = { ...start.formData, ...draft.formData };
+    formFromDraft.location = toBarangayLocation(formFromDraft.location);
+    if (locked) {
+      DEAL_LOCKED_FIELDS.forEach((field) => (formFromDraft[field] = start.formData[field]));
+    }
+
+    applyForm({
+      typeChoice: locked ? start.typeChoice : draft.typeChoice ?? start.typeChoice,
+      customType: locked ? start.customType : draft.customType ?? start.customType,
+      formData: formFromDraft,
+    });
+    setRestoredAt(draft.savedAt || Date.now());
+  };
+
+  const handleDiscardDraft = () => {
+    clearListingDraft(id);
+    edited.current = false;
+    applyForm(original.current);
+    setRestoredAt(null);
+  };
+
+  useEffect(() => {
+    if (!edited.current) return;
+    const current = { typeChoice, customType, formData };
+    if (JSON.stringify(current) === JSON.stringify(original.current)) {
+      clearListingDraft(id);
+    } else {
+      saveListingDraft(id, current);
+    }
+  }, [id, typeChoice, customType, formData]);
+
+  useEffect(() => {
+    if (isEditMode) return;
+    restoreDraft(original.current, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditMode]);
 
   useEffect(() => {
     if (!isEditMode) return;
@@ -100,11 +196,13 @@ function Post() {
         }
 
         const savedType = data.livestock_type || "";
+        let loadedChoice = "";
+        let loadedCustom = "";
         if (ALL_KNOWN_TYPES.includes(savedType)) {
-          setTypeChoice(savedType);
+          loadedChoice = savedType;
         } else if (savedType) {
-          setTypeChoice(data.category === "product" ? OTHER_PRODUCT : OTHER_LIVESTOCK);
-          setCustomType(savedType);
+          loadedChoice = data.category === "product" ? OTHER_PRODUCT : OTHER_LIVESTOCK;
+          loadedCustom = savedType;
         }
 
         // Older live-animal listings may be priced "per kilo" with the
@@ -115,7 +213,7 @@ function Post() {
         const savedUnit = data.unit || "head";
         const isSavedLivestock = savedCategory === "livestock";
 
-        setFormData({
+        const loadedForm = {
           unit: isValidUnitFor(savedUnit, savedCategory) ? savedUnit : "",
           breed: data.breed || "",
           age: data.age || "",
@@ -123,20 +221,23 @@ function Post() {
           price: data.price || "",
           quantity: data.quantity || "",
           healthStatus: data.health_status || "",
-          location: data.location || "",
+          location: toBarangayLocation(data.location),
+          fulfillmentOptions: data.fulfillment_options || "both",
           description: data.description || "",
           imageUrl: "",
-        });
+          ...vhcFromListing(data),
+        };
+
+        const loadedOpenDeals = Number(data.open_deals) || 0;
+        original.current = { typeChoice: loadedChoice, customType: loadedCustom, formData: loadedForm };
+        applyForm(original.current);
+        restoreDraft(original.current, loadedOpenDeals > 0);
 
         setExistingImageUrl(data.image_url || "");
-        setOpenDeals(Number(data.open_deals) || 0);
+        setOpenDeals(loadedOpenDeals);
+        setDocumentsRequired(data.documents_required !== false);
 
-        try {
-          const docs = data.documents ? JSON.parse(data.documents) : [];
-          setExistingDocuments(Array.isArray(docs) ? docs : []);
-        } catch (error) {
-          setExistingDocuments([]);
-        }
+        setExistingDocuments(normalizeDocuments(data.documents));
 
         setLoadingListing(false);
       } catch (error) {
@@ -169,6 +270,11 @@ function Post() {
 
         if (res.ok) {
           setIsVerified(Boolean(data.is_verified));
+
+          // Starts on the farmer's own barangay; another can be chosen.
+          const location = toBarangayLocation(data.barangay);
+          original.current = { ...original.current, formData: { ...original.current.formData, location } };
+          setFormData((prev) => (prev.location ? prev : { ...prev, location }));
           setDocumentsRequired(data.documentsRequired !== false);
         }
       } catch (error) {
@@ -195,10 +301,12 @@ function Post() {
   }, [selectedImage]);
 
   const handleChange = (e) => {
+    edited.current = true;
     setFormData({
       ...formData,
       [e.target.name]: e.target.value,
     });
+    setVhcErrors((prev) => ({ ...prev, [e.target.name]: undefined }));
   };
 
   const isOtherChoice = typeChoice === OTHER_LIVESTOCK || typeChoice === OTHER_PRODUCT;
@@ -206,6 +314,13 @@ function Post() {
   const category =
     typeChoice === OTHER_PRODUCT ? "product" : getCategory(typeChoice, "livestock");
   const isProduct = category === "product";
+
+  // One upload slot per document this listing needs (or the optional one
+  // for farm products), plus a note if it still has the old barangay
+  // certificate from before the veterinary certificate was required.
+  const documentRequirement = getDocumentRequirement(productType, category);
+  const documentSlots = isProduct ? ["supporting"] : documentRequirement ? documentRequirement.documents : ["vet_health"];
+  const legacyDocument = existingDocuments.find((doc) => DOCUMENT_TYPES[doc.type]?.legacy);
   const unitInfo = UNITS.find((u) => u.value === formData.unit) || UNITS[0];
   const dealLocked = openDeals > 0;
   const liveWeightEstimate =
@@ -213,6 +328,7 @@ function Post() {
 
   const handleTypeChange = (e) => {
     const choice = e.target.value;
+    edited.current = true;
     setTypeChoice(choice);
 
     const nextCategory = choice === OTHER_PRODUCT ? "product" : getCategory(choice, "livestock");
@@ -233,17 +349,35 @@ function Post() {
     setExistingImageUrl("");
   };
 
-  const handleDocumentsChange = (e) => {
-    setSelectedDocuments(Array.from(e.target.files));
+  const handleDocumentChange = (type, e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (type === "vet_health") {
+      const error = validateVhcFile(file);
+      setVhcErrors((prev) => ({ ...prev, file: error || undefined }));
+      if (error) {
+        handleRemoveSelectedDocument(type);
+        return;
+      }
+    }
+
+    setSelectedDocuments((prev) => ({ ...prev, [type]: file }));
   };
 
-  const handleRemoveSelectedDocument = (index) => {
-    setSelectedDocuments((prev) => prev.filter((_, i) => i !== index));
+  const handleRemoveSelectedDocument = (type) => {
+    setSelectedDocuments((prev) => {
+      const next = { ...prev };
+      delete next[type];
+      return next;
+    });
   };
 
   const handlePost = async (e) => {
     e.preventDefault();
     setMessage("");
+    setVhcErrors({});
 
     if (!productType) {
       setMessage("Please enter what you're selling.");
@@ -251,14 +385,41 @@ function Post() {
     }
 
     const requirement = getDocumentRequirement(productType, category);
-    const documentCount = selectedDocuments.length || existingDocuments.length;
+    const missing = requirement
+      ? requirement.documents.filter(
+          (type) => !selectedDocuments[type] && !existingDocuments.some((doc) => doc.type === type)
+        )
+      : [];
 
-    if (documentsRequired && requirement && documentCount < requirement.minDocuments) {
-      setMessage(formatRequirementMessage(productType, category));
+    // The VHC details and file. Optional as a whole when MAO doesn't require
+    // documents, but never half filled in.
+    if (!isProduct) {
+      const vhc = pickVhc(formData);
+      const newFile = selectedDocuments.vet_health;
+      const changed = !sameVhc(vhc, pickVhc(original.current.formData));
+      const filled = Object.values(vhc).some(Boolean);
+
+      if (documentsRequired || newFile || filled || changed) {
+        const found = validateVhc(vhc, Boolean(newFile) || changed, formData.quantity);
+        if (!newFile && !existingDocuments.some((doc) => doc.type === "vet_health")) {
+          found.file = "Choose a photo or scan of the certificate.";
+        }
+        if (Object.keys(found).length) {
+          setVhcErrors(found);
+          setMessage(`Please check the ${VHC_LABEL} fields marked in red.`);
+          document.querySelector(".doc-slots")?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+          return;
+        }
+      }
+    }
+
+    if (documentsRequired && missing.length) {
+      setMessage(farmerRequirementMessage(productType, category, missing));
       return;
     }
 
     setLoading(true);
+    setUploadProgress(0);
 
     try {
       const token = localStorage.getItem("token");
@@ -279,31 +440,28 @@ function Post() {
         payload.append("image", selectedImage);
       }
 
-      selectedDocuments.forEach((file) => {
-        payload.append("documents", file);
+      // One upload field per document type (doc_vet_health, ...); only the
+      // slots this kind of listing shows are sent.
+      documentSlots.forEach((type) => {
+        if (selectedDocuments[type]) payload.append(`doc_${type}`, selectedDocuments[type]);
       });
 
-      const res = await fetch(
-        isEditMode
-          ? `${API_URL}/api/listings/${id}`
-          : `${API_URL}/api/listings`,
-        {
-          method: isEditMode ? "PUT" : "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          body: payload,
-        }
+      const { ok, data } = await uploadForm(
+        isEditMode ? "PUT" : "POST",
+        isEditMode ? `/api/listings/${id}` : "/api/listings",
+        payload,
+        setUploadProgress
       );
 
-      const data = await res.json();
-
-      if (!res.ok) {
+      if (!ok) {
         setMessage(data.message || (isEditMode ? "Failed to update listing" : "Failed to create listing"));
         setLoading(false);
+        setUploadProgress(null);
         return;
       }
 
+      edited.current = false;
+      clearListingDraft(id);
       alert(data.message || (isEditMode ? "Listing updated successfully!" : "Listing published successfully!"));
       navigate("/listings");
     } catch (error) {
@@ -311,6 +469,7 @@ function Post() {
     }
 
     setLoading(false);
+    setUploadProgress(null);
   };
 
   if (loadingListing) {
@@ -345,6 +504,20 @@ function Post() {
               Your account isn't verified yet, so you can't post a listing. Submit your
               government ID and barangay certificate on your{" "}
               <Link to="/profile">Profile page</Link> to get verified.
+            </p>
+          </div>
+        )}
+
+        {restoredAt && (
+          <div className="form-alert info">
+            <FileText size={18} />
+            <p>
+              We restored the details you entered on{" "}
+              {new Date(restoredAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} but didn't{" "}
+              {isEditMode ? "save" : "post"}. Please attach the photo and VHC file again.{" "}
+              <button type="button" className="form-alert-action" onClick={handleDiscardDraft}>
+                Discard changes
+              </button>
             </p>
           </div>
         )}
@@ -421,80 +594,117 @@ function Post() {
               </>
             ) : (
               <>
-                <h3>Upload Barangay Health Certificate</h3>
+                <h3>Health &amp; Ownership Documents</h3>
 
-                <p>Attach your barangay health certificate for this animal for MAO verification.</p>
+                <p>MAO checks these before your listing goes live. A clear photo or PDF of each is fine.</p>
 
                 {productType && (
                   <p className="doc-requirement-hint">
                     {documentsRequired
-                      ? formatRequirementMessage(productType, category)
+                      ? farmerRequirementMessage(productType, category)
                       : "Optional — MAO currently doesn't require documents for listings."}
                   </p>
                 )}
               </>
             )}
 
-            <label className="upload-btn" htmlFor="livestockDocuments">
-              <FileText size={18} />
-              {isProduct ? "Choose Document" : "Choose Certificate"}
-            </label>
+            <div className="doc-slots">
+              {documentSlots.map((type) => {
+                const info = DOCUMENT_TYPES[type];
+                const selected = selectedDocuments[type];
+                const existing = existingDocuments.find((doc) => doc.type === type);
+                const required = !isProduct && documentsRequired;
 
-            <input
-              id="livestockDocuments"
-              className="visually-hidden"
-              type="file"
-              accept="image/*,application/pdf"
-              onChange={handleDocumentsChange}
-            />
+                return (
+                  <div className={`doc-slot ${selected || existing ? "filled" : ""}`} key={type}>
+                    <div className="doc-slot-text">
+                      <strong>
+                        {farmerDocumentLabel(type)}
+                        {required ? (
+                          <span className="doc-slot-tag required">Required</span>
+                        ) : (
+                          <span className="doc-slot-tag">Optional</span>
+                        )}
+                      </strong>
+                      <small>
+                        {info.issuer}
+                        {info.hint ? ` · ${info.hint}` : ""}
+                        {type === "vet_health" ? " · JPG, PNG, or PDF, max 5 MB" : ""}
+                      </small>
 
-            {selectedDocuments.length > 0 ? (
-              <div className="doc-chip-list">
-                <span className="doc-chip-label">
-                  {existingDocuments.length > 0 ? "Selected (replaces the current one):" : "Selected:"}
-                </span>
+                      {selected ? (
+                        <span className="doc-chip">
+                          <FileText size={14} />
+                          <span className="doc-chip-name">{selected.name}</span>
+                          <button type="button" onClick={() => handleRemoveSelectedDocument(type)} title="Remove">
+                            <X size={12} />
+                          </button>
+                        </span>
+                      ) : existing ? (
+                        <button type="button" className="doc-chip doc-chip-open" onClick={() => setOpenDocument(existing)}>
+                          <FileText size={14} />
+                          <span className="doc-chip-name">View current file</span>
+                        </button>
+                      ) : null}
 
-                {selectedDocuments.map((file, index) => (
-                  <span className="doc-chip" key={index}>
-                    <FileText size={14} />
-                    <span className="doc-chip-name">{file.name}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveSelectedDocument(index)}
-                      title="Remove"
-                    >
-                      <X size={12} />
-                    </button>
-                  </span>
-                ))}
+                      {type === "vet_health" && vhcErrors.file && <p className="vhc-error">{vhcErrors.file}</p>}
+                    </div>
+
+                    <label className="upload-btn doc-slot-btn" htmlFor={`doc-${type}`}>
+                      <UploadCloud size={16} />
+                      {selected || existing ? "Replace" : "Choose file"}
+                    </label>
+                    <input
+                      id={`doc-${type}`}
+                      className="visually-hidden"
+                      type="file"
+                      accept={type === "vet_health" ? VHC_FILE_TYPES.join(",") : "image/*,application/pdf"}
+                      onChange={(e) => handleDocumentChange(type, e)}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+
+            {!isProduct && (
+              <div className="vhc-form-section">
+                <h4>{VHC_LABEL} details</h4>
+                <VhcFields
+                  values={formData}
+                  errors={vhcErrors}
+                  onChange={handleChange}
+                  required={documentsRequired}
+                />
               </div>
-            ) : existingDocuments.length > 0 ? (
-              <div className="doc-chip-list">
-                <span className="doc-chip-label">
-                  {isProduct ? "Current document:" : "Current certificate:"}
-                </span>
+            )}
 
-                {existingDocuments.map((docUrl, index) => (
-                  <a
-                    className="doc-chip"
-                    href={docUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    key={index}
-                  >
-                    <FileText size={14} />
-                    <span className="doc-chip-name">
-                      {/* Listings from before the one-document limit may still have several. */}
-                      {existingDocuments.length > 1
-                        ? `Document ${index + 1}`
-                        : isProduct
-                        ? "View document"
-                        : "View certificate"}
-                    </span>
-                  </a>
-                ))}
-              </div>
-            ) : null}
+            {openDocument && (
+              <DocumentViewer
+                title={`${productType} listing documents`}
+                owner={JSON.parse(localStorage.getItem("user") || "{}").fullName || "My listing"}
+                documents={existingDocuments.map((doc) => ({
+                  label: farmerDocumentLabel(doc.type),
+                  url: doc.url,
+                  issuer: DOCUMENT_TYPES[doc.type].issuer,
+                }))}
+                startIndex={existingDocuments.indexOf(openDocument)}
+                details={[{ label: "Location", value: formData.location }]}
+                onClose={() => setOpenDocument(null)}
+              />
+            )}
+
+            {!isProduct && legacyDocument && (
+              <p className="doc-legacy-note">
+                <AlertTriangle size={15} />
+                <span>
+                  This listing has an{" "}
+                  <button type="button" onClick={() => setOpenDocument(legacyDocument)}>
+                    older health document
+                  </button>
+                  . Please add the {VHC_LABEL} above before saving.
+                </span>
+              </p>
+            )}
           </div>
 
           <div className="section-title">
@@ -559,7 +769,10 @@ function Post() {
                         : "Example: Rabbit, Turkey, Sheep"
                     }
                     value={customType}
-                    onChange={(e) => setCustomType(e.target.value)}
+                    onChange={(e) => {
+                      edited.current = true;
+                      setCustomType(e.target.value);
+                    }}
                     disabled={dealLocked}
                     required
                   />
@@ -727,21 +940,56 @@ function Post() {
           </div>
 
           <div className="form-group full-width">
-            <label>Farm Location</label>
+            <label htmlFor="listing-location">Location (Barangay in Veruela)</label>
 
             <div className="input-wrapper">
               <MapPin size={18} />
 
-              <input
+              <select
+                id="listing-location"
                 name="location"
-                maxLength={150}
-                type="text"
-                placeholder="Veruela, Agusan del Sur"
                 value={formData.location}
                 onChange={handleChange}
                 required
-              />
+              >
+                <option value="">Choose the barangay</option>
+                {VERUELA_BARANGAYS.map(({ name }) => (
+                  <option key={name} value={barangayLocation(name)}>{name}</option>
+                ))}
+              </select>
             </div>
+          </div>
+
+          <div className="form-group full-width">
+            <label id="fulfillment-label">How can buyers get it?</label>
+
+            <div className="fulfillment-choices" role="radiogroup" aria-labelledby="fulfillment-label">
+              {FULFILLMENT_CHOICES.map((choice) => (
+                <label
+                  key={choice.value}
+                  className={`fulfillment-choice ${formData.fulfillmentOptions === choice.value ? "selected" : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name="fulfillmentOptions"
+                    value={choice.value}
+                    checked={formData.fulfillmentOptions === choice.value}
+                    onChange={handleChange}
+                  />
+                  <span className="fulfillment-icons">
+                    {choice.value !== "delivery" && <Store size={18} />}
+                    {choice.value !== "pickup" && <Truck size={18} />}
+                  </span>
+                  <span>
+                    <strong>{choice.label}</strong>
+                    <small>{choice.hint}</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <small className="field-hint">
+              The delivery date, address and any delivery fee are agreed with each buyer in the deal.
+            </small>
           </div>
 
           <div className="form-group full-width">
@@ -766,6 +1014,8 @@ function Post() {
               ></textarea>
             </div>
           </div>
+
+          {uploadProgress !== null && <UploadProgress percent={uploadProgress} />}
 
           <div className="post-actions">
             <button

@@ -1,7 +1,8 @@
 const crypto = require("crypto");
 const fs = require("fs");
 const multer = require("multer");
-const { PRIVATE_UPLOAD_DIR } = require("../utils/privateFiles");
+const { PRIVATE_UPLOAD_DIR, PUBLIC_UPLOAD_DIR } = require("../utils/storage");
+const { VHC_LABEL, VHC_MIME_TYPES } = require("../utils/vhc");
 
 const MAX_FILE_SIZE_BYTES = 8 * 1024 * 1024; // 8MB per file
 const MAX_ATTACHMENT_SIZE_BYTES = 25 * 1024 * 1024; // 25MB for chat image/video attachments
@@ -23,6 +24,14 @@ const fileFilter = (req, file, cb) => {
   if (CHAT_ATTACHMENT_FIELDS.has(file.fieldname)) {
     allowedTypes = CHAT_ATTACHMENT_MIME_TYPES;
     kind = "an image (JPG, PNG, WEBP, GIF) or video (MP4, WEBM, MOV)";
+  } else if (file.fieldname === "doc_vet_health") {
+    // A listing's VHC. Its 5MB limit is checked by validateVhcFile.
+    if (!VHC_MIME_TYPES.includes(file.mimetype)) {
+      cb(new Error(`The ${VHC_LABEL} must be a JPG, PNG, or PDF file`));
+      return;
+    }
+    cb(null, true);
+    return;
   } else if (IMAGE_ONLY_FIELDS.has(file.fieldname)) {
     allowedTypes = IMAGE_MIME_TYPES;
     kind = "an image (JPG, PNG, WEBP, or GIF)";
@@ -104,7 +113,8 @@ if (s3Enabled) {
 } else {
   storage = multer.diskStorage({
     destination: (req, file, cb) => {
-      cb(null, "uploads/");
+      fs.mkdirSync(PUBLIC_UPLOAD_DIR, { recursive: true });
+      cb(null, PUBLIC_UPLOAD_DIR);
     },
     filename: generateKey,
   });
@@ -160,7 +170,30 @@ const privateUpload = s3Enabled
       },
     });
 
+// The listing form: its photo is public, its documents (health and
+// ownership certificates) are private.
+const listingUpload = s3Enabled
+  ? upload
+  : multer({
+      storage: multer.diskStorage({
+        destination: (req, file, cb) => {
+          if (!file.fieldname.startsWith("doc_")) {
+            fs.mkdirSync(PUBLIC_UPLOAD_DIR, { recursive: true });
+            return cb(null, PUBLIC_UPLOAD_DIR);
+          }
+          fs.mkdirSync(PRIVATE_UPLOAD_DIR, { recursive: true });
+          cb(null, PRIVATE_UPLOAD_DIR);
+        },
+        filename: generateKey,
+      }),
+      fileFilter,
+      limits: {
+        fileSize: MAX_FILE_SIZE_BYTES,
+      },
+    });
+
 module.exports = upload;
+module.exports.listingUpload = listingUpload;
 module.exports.privateUpload = privateUpload;
 module.exports.getFileUrl = getFileUrl;
 module.exports.isS3Enabled = s3Enabled;

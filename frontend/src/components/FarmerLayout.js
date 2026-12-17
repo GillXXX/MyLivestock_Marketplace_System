@@ -13,6 +13,7 @@ import {
   FileCheck2,
   Settings,
   ChevronRight,
+  LifeBuoy,
 } from "lucide-react";
 
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -186,6 +187,11 @@ function FarmerLayout() {
             <Link className={isActive("/farmer-settings")} to="/farmer-settings">
               <Settings size={20} />
               <span>Settings</span>
+            </Link>
+
+            <Link className={isActive("/farmer-help")} to="/farmer-help">
+              <LifeBuoy size={20} />
+              <span>Help</span>
             </Link>
           </nav>
 

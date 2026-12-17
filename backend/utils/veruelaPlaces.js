@@ -35,6 +35,17 @@ function buildAddress({ sitio, purok, barangay }) {
   return [sitio, purok, barangay, "Veruela, Agusan del Sur"].filter(Boolean).join(", ");
 }
 
+// The location shown on profiles and listings.
+const barangayLocation = (barangay) => `${barangay}, Veruela, Agusan del Sur`;
+
+// A listing's location as chosen from the dropdown, or null if it isn't
+// one of the choices. The barangay alone is accepted too.
+function cleanListingLocation(location) {
+  const value = String(location || "").trim();
+  const barangay = VERUELA_BARANGAY_NAMES.find((name) => value === name || value === barangayLocation(name));
+  return barangay ? barangayLocation(barangay) : null;
+}
+
 // Validates a barangay / purok / sitio submission. Returns { error } or
 // the cleaned { barangay, purok, sitio }.
 function cleanAddressParts(body) {
@@ -56,4 +67,4 @@ function cleanAddressParts(body) {
   return { barangay, purok, sitio: sitio || null };
 }
 
-module.exports = { VERUELA_BARANGAY_NAMES, buildAddress, cleanAddressParts };
+module.exports = { VERUELA_BARANGAY_NAMES, barangayLocation, buildAddress, cleanAddressParts, cleanListingLocation };

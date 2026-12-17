@@ -15,6 +15,8 @@ import ResetPassword from "./pages/ResetPassword";
 import Onboarding from "./pages/Onboarding";
 import NotFound from "./pages/NotFound";
 import PrivacyNotice from "./pages/PrivacyNotice";
+import HelpCenter from "./pages/HelpCenter";
+import PublicUserManual from "./pages/PublicUserManual";
 
 
 /* =========================
@@ -43,6 +45,7 @@ import AdminReports from "./pages/AdminReports";
 import AdminNotifications from "./pages/AdminNotifications";
 import AdminSettings from "./pages/AdminSettings";
 import AdminMapMonitoring from "./pages/AdminMapMonitoring";
+import AdminPinAccuracy from "./pages/AdminPinAccuracy";
 import AdminLayout from "./components/AdminLayout";
 import RequireAdminRole from "./components/RequireAdminRole";
 import RequireRole from "./components/RequireRole";
@@ -85,6 +88,11 @@ function App() {
         <Route
           path="/privacy"
           element={<PrivacyNotice />}
+        />
+
+        <Route
+          path="/manual"
+          element={<PublicUserManual />}
         />
 
         <Route
@@ -168,6 +176,11 @@ function App() {
           <Route
             path="/farmer-settings"
             element={<AccountSettings role="farmer" />}
+          />
+
+          <Route
+            path="/farmer-help"
+            element={<HelpCenter manualKey="farmer" />}
           />
         </Route>
 
@@ -254,6 +267,16 @@ function App() {
             path="/admin-map"
             element={<AdminMapMonitoring />}
           />
+
+          <Route
+            path="/admin-map-accuracy"
+            element={<AdminPinAccuracy />}
+          />
+
+          <Route
+            path="/admin-help"
+            element={<HelpCenter manualKey="admin" />}
+          />
         </Route>
 
         {/* =========================
@@ -312,6 +335,11 @@ function App() {
           <Route
             path="/buyer-settings"
             element={<AccountSettings role="buyer" />}
+          />
+
+          <Route
+            path="/buyer-help"
+            element={<HelpCenter manualKey="buyer" />}
           />
 
           <Route

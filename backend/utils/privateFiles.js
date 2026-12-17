@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const fs = require("fs");
 const path = require("path");
 
 // Farmers' verification documents (government ID, barangay certificate)
@@ -8,7 +9,7 @@ const path = require("path");
 // copied or leaked link is useless once it expires. With S3 storage the
 // files stay at their bucket URLs as before.
 
-const PRIVATE_UPLOAD_DIR = "uploads-private";
+const { PRIVATE_UPLOAD_DIR } = require("./storage");
 const LINK_TTL_SECONDS = 2 * 60 * 60;
 
 // Only names this app generates (see generateKey in uploadMiddleware), so
@@ -57,11 +58,49 @@ const withSignedUrls = (verificationDocument) => {
   }
 };
 
+// A listing document as stored: the unsigned private link, which opens
+// nothing until withSignedDocuments signs it for a signed-in viewer.
+const privateFileUrl = (filename) => `/private-files/${filename}`;
+
+// livestock_listings.documents with a fresh link for every private file.
+// Older documents with a public URL are passed through unchanged.
+const withSignedDocuments = (documents) => {
+  if (!documents) return documents;
+  try {
+    const list = typeof documents === "string" ? JSON.parse(documents) : documents;
+    if (!Array.isArray(list)) return documents;
+    return JSON.stringify(
+      list.map((doc) => {
+        const name = /^\/private-files\/([^/?#]+)$/.exec(doc?.url || "")?.[1];
+        return name && PRIVATE_FILENAME.test(name) ? { ...doc, url: signedFileUrl(name) } : doc;
+      })
+    );
+  } catch (error) {
+    return documents;
+  }
+};
+
+// The private files a users.verification_document refers to are replaced
+// or their account is deleted: an ID isn't kept longer than needed.
+const deletePrivateFiles = (verificationDocument) => {
+  try {
+    for (const { file } of JSON.parse(verificationDocument || "[]")) {
+      if (PRIVATE_FILENAME.test(file || "")) fs.unlink(privateFilePath(file), () => {});
+    }
+  } catch (error) {
+    console.error("Delete private files error:", error.message);
+  }
+};
+
 module.exports = {
+  deletePrivateFiles,
+  privateFileUrl,
+  withSignedDocuments,
   PRIVATE_UPLOAD_DIR,
   PRIVATE_FILENAME,
   isValidSignedRequest,
   privateFilePath,
+  signedFileUrl,
   storedFileRef,
   withSignedUrls,
 };

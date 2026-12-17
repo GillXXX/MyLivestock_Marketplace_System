@@ -16,13 +16,15 @@ import {
 } from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
-import { exportToCsv } from "../utils/exportCsv";
+import { printTable } from "../utils/printReport";
+import { handoverSummary } from "../utils/dealTerms";
 import useGoBack from "../utils/useGoBack";
 import AdminStatCard from "../components/AdminStatCard";
 import ProductTypeOptions, { matchesTypeFilter } from "../components/ProductTypeOptions";
 import { API_URL } from "../config";
 import { formatQuantity } from "../utils/productCatalog";
 import DealTermsSummary from "../components/DealTermsSummary";
+import TravelPermitPanel from "../components/TravelPermitPanel";
 import "./AdminTransactions.css";
 
 function AdminTransactions() {
@@ -80,12 +82,13 @@ function AdminTransactions() {
   }, [fetchTransactions]);
 
   const handleExport = () => {
-    exportToCsv("transactions.csv", [
+    printTable("Transaction Report", [
       { label: "Transaction", value: (t) => `TRX-${t.id}` },
       { label: "Product", value: (t) => t.livestock_type },
       { label: "Seller", value: (t) => t.seller_name },
       { label: "Buyer", value: (t) => t.buyer_name },
-      { label: "Amount", value: (t) => t.amount },
+      { label: "Pickup / Delivery", value: handoverSummary },
+      { label: "Amount", value: (t) => `₱${Number(t.amount).toLocaleString()}`, align: "right" },
       { label: "Date", value: (t) => new Date(t.created_at).toLocaleDateString() },
       { label: "Workflow Step", value: (t) => t.workflow_step },
       { label: "Status", value: (t) => t.status },
@@ -287,6 +290,7 @@ function AdminTransactions() {
                       ₱{Number(trx.amount).toLocaleString()}
                       <small className="amount-qty">Qty: {formatQuantity(trx.quantity || 1, trx.unit)}</small>
                       <DealTermsSummary transaction={trx} />
+                      <TravelPermitPanel transaction={trx} compact />
                     </td>
 
                     <td>{new Date(trx.created_at).toLocaleDateString()}</td>
@@ -331,7 +335,7 @@ const WORKFLOW_STAGES = [
   },
   {
     title: "Negotiation",
-    text: "Delivery, pickup, and other details are discussed",
+    text: "Price, pickup or delivery, and payment are agreed",
     icon: <Handshake size={18} />,
     accent: "green",
     iconColor: "amber",

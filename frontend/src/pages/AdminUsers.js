@@ -18,9 +18,10 @@ import {
 } from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
-import { exportToCsv } from "../utils/exportCsv";
+import { printTable } from "../utils/printReport";
 import useGoBack from "../utils/useGoBack";
 import AdminStatCard from "../components/AdminStatCard";
+import DocumentViewer from "../components/DocumentViewer";
 import { API_URL } from "../config";
 import { VERUELA_BARANGAYS } from "../utils/veruelaGeo";
 import "./AdminUsers.css";
@@ -44,6 +45,8 @@ function AdminUsers() {
 
   const [verificationQueue, setVerificationQueue] = useState([]);
   const [viewingDocsFor, setViewingDocsFor] = useState(null);
+  // The document open in the viewer: { user, index }.
+  const [openDocument, setOpenDocument] = useState(null);
   const [searchText, setSearchText] = useState("");
   const [roleFilter, setRoleFilter] = useState("All Roles");
   const [statusFilter, setStatusFilter] = useState("All Account Status");
@@ -181,10 +184,6 @@ function AdminUsers() {
     }
   };
 
-  // Verification documents come back as signed links on this server
-  // ("/private-files/..."); older ones may still be full public URLs.
-  const docHref = (url) => (url && url.startsWith("/") ? `${API_URL}${url}` : url);
-
   const getVerificationDocs = (user) => {
     if (!user.verification_document) return [];
     try {
@@ -227,11 +226,10 @@ function AdminUsers() {
   };
 
   const handleExport = () => {
-    exportToCsv("users.csv", [
+    printTable("Registered Users Report", [
       { label: "ID", value: (u) => u.id },
       { label: "Name", value: (u) => u.full_name },
-      { label: "Email", value: (u) => u.email },
-      { label: "Phone", value: (u) => u.phone },
+            { label: "Phone", value: (u) => u.phone },
       { label: "Role", value: (u) => u.role },
       { label: "Barangay", value: (u) => u.barangay || "" },
       { label: "Purok", value: (u) => u.purok || "" },
@@ -543,6 +541,29 @@ function AdminUsers() {
         </div>
       </section>
 
+      {openDocument && (
+        <DocumentViewer
+          title="Farmer account verification"
+          owner={openDocument.user.full_name}
+          documents={getVerificationDocs(openDocument.user).map((d) => ({ label: d.type, url: d.url }))}
+          startIndex={openDocument.index}
+          status={openDocument.user.verification_status || "Pending"}
+          note={openDocument.user.verification_note}
+          details={[
+            { label: "RSBSA number", value: openDocument.user.rsbsa_number },
+            { label: "Farm location", value: openDocument.user.farm_location },
+            { label: "Phone", value: openDocument.user.phone },
+            {
+              label: "Submitted",
+              value:
+                openDocument.user.verification_submitted_at &&
+                new Date(openDocument.user.verification_submitted_at).toLocaleDateString(),
+            },
+          ]}
+          onClose={() => setOpenDocument(null)}
+        />
+      )}
+
       <section className="verification-summary">
         <div>
           <h3>Farmer Verification Queue</h3>
@@ -592,12 +613,12 @@ function AdminUsers() {
                   </div>
 
                   <div className="queue-actions">
-                    {docs.map((doc) => (
+                    {docs.map((doc, index) => (
                       <button
                         key={doc.type}
                         className="doc-chip"
                         type="button"
-                        onClick={() => window.open(docHref(doc.url), "_blank")}
+                        onClick={() => setOpenDocument({ user, index })}
                       >
                         <FileText size={14} />
                         {doc.type}
@@ -685,16 +706,15 @@ function AdminUsers() {
                 <p className="docs-modal-empty">No documents submitted yet.</p>
               ) : (
                 getVerificationDocs(viewingDocsFor).map((doc, index) => (
-                  <a
+                  <button
                     key={index}
                     className="doc-chip"
-                    href={docHref(doc.url)}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    type="button"
+                    onClick={() => setOpenDocument({ user: viewingDocsFor, index })}
                   >
                     <FileText size={14} />
                     {doc.type}
-                  </a>
+                  </button>
                 ))
               )}
             </div>

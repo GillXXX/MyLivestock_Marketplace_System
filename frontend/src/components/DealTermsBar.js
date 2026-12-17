@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Handshake, Scale, X } from "lucide-react";
+import { Handshake, Scale, Store, Truck, X } from "lucide-react";
 import { API_URL } from "../config";
+import { isLivestock } from "../utils/productCatalog";
+import { getDocumentRequirement } from "../utils/livestockDocRequirements";
 import {
-  PAYMENT_OPTIONS,
   computeDealAmount,
+  methodsFor,
+  methodLabel,
+  paymentOptionsFor,
   priceBasis,
   peso,
   formatDealDate,
@@ -41,13 +45,18 @@ function DealTermsBar({ deal, currentUser, onChanged }) {
   const cancelPending = Boolean(Number(deal.deal_cancel_pending));
   const weighed = Number(deal.actual_weight_kg) > 0;
 
-  const amountAt = (unitPrice) =>
+  const isDelivery = deal.offer_method === "delivery";
+  const handoverWord = isDelivery ? "delivery" : "pickup";
+  const deliveryFee = isDelivery ? Number(deal.offer_delivery_fee) || 0 : 0;
+
+  const amountAt = (unitPrice, fee = 0) =>
     computeDealAmount({
       unit: deal.unit,
       unitPrice,
       quantity,
       listingWeight: deal.weight,
       actualWeightKg: deal.actual_weight_kg,
+      deliveryFee: fee,
     });
   const isEstimate = isLiveWeight && !weighed;
 
@@ -88,8 +97,18 @@ function DealTermsBar({ deal, currentUser, onChanged }) {
 
   const terms = (
     <>
-      {deal.offer_pickup_date && <span>Pickup {formatDealDate(deal.offer_pickup_date)}</span>}
-      {deal.offer_pickup_place && <span>{deal.offer_pickup_place}</span>}
+      {deal.offer_pickup_date && (
+        <span className={`deal-terms-method ${deal.offer_method || ""}`}>
+          {methodLabel(deal.offer_method)} {formatDealDate(deal.offer_pickup_date)}
+        </span>
+      )}
+      {deal.offer_pickup_place && (
+        <span>
+          {isDelivery ? "To " : deal.offer_method === "pickup" ? "At " : ""}
+          {deal.offer_pickup_place}
+        </span>
+      )}
+      {isDelivery && <span>{deliveryFee > 0 ? `${peso(deliveryFee)} delivery fee` : "Free delivery"}</span>}
       {deal.offer_payment && <span>{deal.offer_payment}</span>}
     </>
   );
@@ -105,7 +124,8 @@ function DealTermsBar({ deal, currentUser, onChanged }) {
         <strong>
           {peso(deal.offer_unit_price)}/{basis}
         </strong>{" "}
-        · {peso(amountAt(deal.offer_unit_price))} {isEstimate ? "est. " : ""}for {quantityLabel}
+        · {peso(amountAt(deal.offer_unit_price, deliveryFee))} {isEstimate ? "est. " : ""}for {quantityLabel}
+        {deliveryFee > 0 ? " incl. delivery" : ""}
       </>
     );
     details = (
@@ -156,7 +176,11 @@ function DealTermsBar({ deal, currentUser, onChanged }) {
         · {peso(amountAt(deal.price))} {isEstimate ? "est. " : ""}for {quantityLabel}
       </>
     );
-    details = <p className="deal-terms-hint">Agree on the price, pickup and payment with an offer.</p>;
+    details = (
+      <p className="deal-terms-hint">
+        Agree on the price, {methodsFor(deal.fulfillment_options).join(" or ")} and payment with an offer.
+      </p>
+    );
     actions = (
       <button type="button" className="deal-terms-btn" onClick={() => setOfferOpen(true)}>
         Make an offer
@@ -183,7 +207,7 @@ function DealTermsBar({ deal, currentUser, onChanged }) {
               Weighed {Number(deal.actual_weight_kg).toLocaleString()} kg — final {peso(deal.deal_amount)}
             </span>
           ) : (
-            <span>Final amount set when weighed at pickup</span>
+            <span>Final amount set when weighed at {handoverWord}</span>
           ))}
       </div>
     );
@@ -215,6 +239,14 @@ function DealTermsBar({ deal, currentUser, onChanged }) {
           <p>{headline}</p>
         </div>
         {details}
+        {!negotiating && isLivestock(deal.livestock_type, deal.category) && (
+          <p className="deal-terms-hint">
+            {getDocumentRequirement(deal.livestock_type, deal.category)?.documents.includes("ownership")
+              ? "Moving it to another town or province? A travel permit is required: ask the Municipal Treasurer (same province) or the PNP provincial office (another province), and carry the ownership and health certificates."
+              : "Moving it out of town? Ask MAO which health certificate and shipping permit you need before you travel."}
+            {!isFarmer && " Buying to resell? You're responsible for your own business, buy-and-sell and transport permits."}
+          </p>
+        )}
         {cancelPending && (
           <p className="deal-terms-hint warn">A cancellation request is open — offers are paused until it's settled.</p>
         )}
@@ -247,6 +279,8 @@ function DealTermsBar({ deal, currentUser, onChanged }) {
         <WeighModal
           deal={deal}
           unitPrice={agreed ? deal.offer_unit_price : deal.price}
+          deliveryFee={agreed ? deliveryFee : 0}
+          handoverWord={handoverWord}
           quantity={quantity}
           busy={busy}
           error={error}
@@ -268,17 +302,54 @@ function DealTermsBar({ deal, currentUser, onChanged }) {
 // different), or from the listing's price and farm location.
 function OfferModal({ deal, basis, quantityLabel, isEstimate, amountAt, busy, error, onClose, onSubmit }) {
   const hasOffer = Boolean(deal.offer_by);
+  const allowedMethods = methodsFor(deal.fulfillment_options);
+  const startMethod =
+    hasOffer && allowedMethods.includes(deal.offer_method) ? deal.offer_method : allowedMethods[0];
+
+  const [method, setMethod] = useState(startMethod);
   const [unitPrice, setUnitPrice] = useState(String(Number(hasOffer ? deal.offer_unit_price : deal.price) || ""));
+  const [deliveryFee, setDeliveryFee] = useState(
+    hasOffer && deal.offer_method === "delivery" && deal.offer_delivery_fee != null
+      ? String(Number(deal.offer_delivery_fee))
+      : ""
+  );
   const [pickupDate, setPickupDate] = useState(hasOffer && deal.offer_pickup_date ? toDateInputValue(deal.offer_pickup_date) : "");
-  const [pickupPlace, setPickupPlace] = useState(hasOffer ? deal.offer_pickup_place || "" : deal.location || "");
-  const [payment, setPayment] = useState(hasOffer ? deal.offer_payment || PAYMENT_OPTIONS[0] : PAYMENT_OPTIONS[0]);
+  // Remembers a place per method, so switching back and forth doesn't
+  // lose what was typed. Pickup starts from the farm's location.
+  const [places, setPlaces] = useState({
+    pickup: hasOffer && deal.offer_method !== "delivery" ? deal.offer_pickup_place || "" : deal.location || "",
+    delivery: hasOffer && deal.offer_method === "delivery" ? deal.offer_pickup_place || "" : "",
+  });
+  const paymentOptions = paymentOptionsFor(method);
+  const [payment, setPayment] = useState(() => {
+    const options = paymentOptionsFor(startMethod);
+    return hasOffer && options.includes(deal.offer_payment) ? deal.offer_payment : options[0];
+  });
   const [note, setNote] = useState("");
 
-  const total = amountAt(unitPrice);
+  const isDelivery = method === "delivery";
+  const fee = isDelivery ? Number(deliveryFee) || 0 : 0;
+  const goodsTotal = amountAt(unitPrice);
+  const total = amountAt(unitPrice, fee);
+
+  const chooseMethod = (next) => {
+    setMethod(next);
+    // Keep the same kind of payment ("Cash on …") under the new wording.
+    const index = Math.max(0, paymentOptionsFor(method).indexOf(payment));
+    setPayment(paymentOptionsFor(next)[index]);
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSubmit({ unitPrice: Number(unitPrice), pickupDate, pickupPlace, payment, note });
+    onSubmit({
+      unitPrice: Number(unitPrice),
+      method,
+      deliveryFee: isDelivery ? Number(deliveryFee) : null,
+      pickupDate,
+      pickupPlace: places[method],
+      payment,
+      note,
+    });
   };
 
   return (
@@ -306,13 +377,43 @@ function OfferModal({ deal, basis, quantityLabel, isEstimate, amountAt, busy, er
           />
         </label>
 
-        <div className="deal-modal-total">
-          <span>{isEstimate ? "Estimated total" : "Total"} for {quantityLabel}</span>
-          <strong>{peso(total)}</strong>
-        </div>
+        <fieldset className="deal-method">
+          <legend>How will the buyer get it?</legend>
+          <div className="deal-method-options">
+            {["pickup", "delivery"].map((option) => {
+              const available = allowedMethods.includes(option);
+              return (
+                <label
+                  key={option}
+                  className={`deal-method-option ${method === option ? "selected" : ""} ${available ? "" : "disabled"}`}
+                >
+                  <input
+                    type="radio"
+                    name="method"
+                    value={option}
+                    checked={method === option}
+                    disabled={!available}
+                    onChange={() => chooseMethod(option)}
+                  />
+                  {option === "pickup" ? <Store size={16} /> : <Truck size={16} />}
+                  <span>
+                    <strong>{option === "pickup" ? "Pickup" : "Delivery"}</strong>
+                    <small>
+                      {!available
+                        ? "Not offered for this listing"
+                        : option === "pickup"
+                        ? "Buyer collects at the farm"
+                        : "Seller delivers to the buyer"}
+                    </small>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
 
         <label>
-          Pickup / delivery date
+          {isDelivery ? "Delivery date" : "Pickup date"}
           <input
             type="date"
             min={toDateInputValue()}
@@ -323,21 +424,59 @@ function OfferModal({ deal, basis, quantityLabel, isEstimate, amountAt, busy, er
         </label>
 
         <label>
-          Pickup / delivery place
+          {isDelivery ? "Delivery address" : "Pickup place"}
           <input
             type="text"
             maxLength={150}
-            placeholder="Example: Farm in Brgy. Poblacion"
-            value={pickupPlace}
-            onChange={(e) => setPickupPlace(e.target.value)}
+            placeholder={
+              isDelivery ? "Example: Purok 3, Brgy. Sinobong, Veruela" : "Example: Farm in Brgy. Poblacion"
+            }
+            value={places[method]}
+            onChange={(e) => setPlaces((prev) => ({ ...prev, [method]: e.target.value }))}
             required
           />
         </label>
 
+        {isDelivery && (
+          <label>
+            Delivery fee (₱)
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="0 for free delivery"
+              value={deliveryFee}
+              onChange={(e) => setDeliveryFee(e.target.value)}
+              required
+            />
+          </label>
+        )}
+
+        <div className="deal-modal-total">
+          {isDelivery ? (
+            <>
+              <span>
+                {peso(goodsTotal)} for {quantityLabel} + {fee > 0 ? `${peso(fee)} delivery` : "free delivery"}
+              </span>
+              <strong>
+                {isEstimate ? "est. " : ""}
+                {peso(total)}
+              </strong>
+            </>
+          ) : (
+            <>
+              <span>
+                {isEstimate ? "Estimated total" : "Total"} for {quantityLabel}
+              </span>
+              <strong>{peso(total)}</strong>
+            </>
+          )}
+        </div>
+
         <label>
           Payment
           <select value={payment} onChange={(e) => setPayment(e.target.value)}>
-            {PAYMENT_OPTIONS.map((option) => (
+            {paymentOptions.map((option) => (
               <option key={option}>{option}</option>
             ))}
           </select>
@@ -369,9 +508,9 @@ function OfferModal({ deal, basis, quantityLabel, isEstimate, amountAt, busy, er
   );
 }
 
-function WeighModal({ deal, unitPrice, quantity, busy, error, onClose, onSubmit }) {
+function WeighModal({ deal, unitPrice, deliveryFee, handoverWord, quantity, busy, error, onClose, onSubmit }) {
   const [weight, setWeight] = useState(deal.actual_weight_kg ? String(Number(deal.actual_weight_kg)) : "");
-  const total = computeDealAmount({ unit: "kg_live", unitPrice, quantity, actualWeightKg: weight });
+  const total = computeDealAmount({ unit: "kg_live", unitPrice, quantity, actualWeightKg: weight, deliveryFee });
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -387,8 +526,8 @@ function WeighModal({ deal, unitPrice, quantity, busy, error, onClose, onSubmit 
 
         <h3>Record actual weight</h3>
         <p className="deal-modal-subtitle">
-          Weigh the animals at pickup and enter the total for all {quantity} head. The buyer confirms
-          the final amount.
+          Weigh the animals at {handoverWord} and enter the total for all {quantity} head. The buyer
+          confirms the final amount.
         </p>
 
         <label>
@@ -406,6 +545,7 @@ function WeighModal({ deal, unitPrice, quantity, busy, error, onClose, onSubmit 
         <div className="deal-modal-total">
           <span>
             {Number(weight) > 0 ? `${Number(weight).toLocaleString()} kg` : "Weight"} × {peso(unitPrice)}/kg
+            {deliveryFee > 0 ? ` + ${peso(deliveryFee)} delivery` : ""}
           </span>
           <strong>{peso(total)}</strong>
         </div>

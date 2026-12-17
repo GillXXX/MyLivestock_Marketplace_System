@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { BadgeCheck, CheckCircle, FileText, MapPin, Phone, UserCheck, XCircle, X } from "lucide-react";
 import { API_URL } from "../config";
+import DocumentViewer from "./DocumentViewer";
+import { AutoCheckBadge, suggestedRejectReason } from "./AutoCheckList";
 import "./FarmerVerificationQueue.css";
 
 // Quick picks for the most common problems; the reviewer can edit or
@@ -10,11 +12,8 @@ const REJECT_REASONS = [
   "Name doesn't match the account",
   "Barangay certificate is missing or invalid",
   "Not a resident of Veruela",
+  "Sells animals bought from others, not raised by the farmer",
 ];
-
-// Verification documents come back as signed links on this server
-// ("/private-files/..."); older ones may still be full public URLs.
-const docHref = (url) => (url && url.startsWith("/") ? `${API_URL}${url}` : url);
 
 const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}` });
 
@@ -32,11 +31,16 @@ const parseDocs = (value) => {
 // approve or reject them here; a verified farmer can then post listings.
 function FarmerVerificationQueue() {
   const [farmers, setFarmers] = useState([]);
+  // Verified by the automatic checks; MAO can confirm or take that back.
+  const [autoVerified, setAutoVerified] = useState([]);
+  const [opened, setOpened] = useState(new Set());
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [busyId, setBusyId] = useState(null);
   const [rejectTarget, setRejectTarget] = useState(null);
   const [rejectReason, setRejectReason] = useState("");
+  // The farmer whose documents are open, and which one: { farmer, index }.
+  const [viewing, setViewing] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -47,6 +51,7 @@ function FarmerVerificationQueue() {
         setMessage(data.message || "Failed to load farmer verifications");
       } else {
         setFarmers(data.farmers);
+        setAutoVerified(data.autoVerified || []);
         setMessage("");
       }
     } catch (error) {
@@ -58,6 +63,17 @@ function FarmerVerificationQueue() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Approving means having looked: the first click opens the documents.
+  const approve = (farmer) => {
+    if (!opened.has(farmer.id) && parseDocs(farmer.verification_document).length) open(farmer, 0);
+    else review(farmer, "approve");
+  };
+
+  const open = (farmer, index) => {
+    setOpened((prev) => new Set(prev).add(farmer.id));
+    setViewing({ farmer, index });
+  };
 
   const review = async (farmer, action, reason) => {
     setBusyId(farmer.id);
@@ -105,24 +121,25 @@ function FarmerVerificationQueue() {
             Farmer Account Verification
           </h3>
           <p>
-            Check each farmer's valid ID and barangay certificate. Verified farmers can post listings.
+            Check each farmer's valid ID and barangay certificate, and that they raise what they sell. Verified
+            farmers can post listings.
           </p>
         </div>
-        <span className="farmer-queue-count">{farmers.length} waiting</span>
+        <span className="farmer-queue-count">{farmers.length} waiting{autoVerified.length > 0 && `, ${autoVerified.length} to confirm`}</span>
       </div>
 
       {loading ? (
         <p className="farmer-queue-empty">Loading farmer verifications...</p>
       ) : message ? (
         <p className="farmer-queue-empty error">{message}</p>
-      ) : farmers.length === 0 ? (
+      ) : farmers.length + autoVerified.length === 0 ? (
         <p className="farmer-queue-empty">
           <CheckCircle size={16} />
           No farmers are waiting for verification.
         </p>
       ) : (
         <div className="farmer-queue-list">
-          {farmers.map((farmer) => {
+          {[...farmers, ...autoVerified].map((farmer) => {
             const docs = parseDocs(farmer.verification_document);
             const area = [farmer.purok, farmer.barangay].filter(Boolean).join(", ") || farmer.farm_location;
 
@@ -130,7 +147,9 @@ function FarmerVerificationQueue() {
               <div className="farmer-queue-item" key={farmer.id}>
                 <div className="farmer-queue-info">
                   <strong>{farmer.full_name}</strong>
+                  {farmer.verification_status === "Approved" && <small className="farmer-queue-auto">Verified by the system. Please confirm.</small>}
                   <div className="farmer-queue-meta">
+                    {farmer.rsbsa_number && <span>RSBSA {farmer.rsbsa_number}</span>}
                     {area && (
                       <span>
                         <MapPin size={13} />
@@ -150,20 +169,20 @@ function FarmerVerificationQueue() {
                 </div>
 
                 <div className="farmer-queue-docs">
+                  <AutoCheckBadge autoCheck={farmer.auto_check} />
                   {docs.length === 0 ? (
                     <span className="farmer-queue-nodocs">No documents attached</span>
                   ) : (
-                    docs.map((doc) => (
-                      <a
+                    docs.map((doc, index) => (
+                      <button
                         key={doc.type}
+                        type="button"
                         className="farmer-queue-doc"
-                        href={docHref(doc.url)}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        onClick={() => open(farmer, index)}
                       >
                         <FileText size={14} />
                         {doc.type}
-                      </a>
+                      </button>
                     ))
                   )}
                 </div>
@@ -173,10 +192,10 @@ function FarmerVerificationQueue() {
                     type="button"
                     className="approve"
                     disabled={busyId === farmer.id}
-                    onClick={() => review(farmer, "approve")}
+                    onClick={() => approve(farmer)}
                   >
                     <UserCheck size={15} />
-                    Approve
+                    {farmer.verification_status === "Approved" ? "Confirm" : "Approve"}
                   </button>
                   <button
                     type="button"
@@ -184,7 +203,7 @@ function FarmerVerificationQueue() {
                     disabled={busyId === farmer.id}
                     onClick={() => {
                       setRejectTarget(farmer);
-                      setRejectReason("");
+                      setRejectReason(suggestedRejectReason(farmer.auto_check));
                     }}
                   >
                     <XCircle size={15} />
@@ -195,6 +214,48 @@ function FarmerVerificationQueue() {
             );
           })}
         </div>
+      )}
+
+      {viewing && (
+        <DocumentViewer
+          title="Farmer account verification"
+          owner={viewing.farmer.full_name}
+          documents={parseDocs(viewing.farmer.verification_document).map((d) => ({ label: d.type, url: d.url }))}
+          startIndex={viewing.index}
+          status={viewing.farmer.verification_status || "Pending"}
+          autoCheck={viewing.farmer.auto_check}
+          details={[
+            { label: "Name must be", value: viewing.farmer.full_name },
+            { label: "Barangay must be", value: viewing.farmer.barangay },
+            { label: "RSBSA number (not compared with the RSBSA registry)", value: viewing.farmer.rsbsa_number },
+            {
+              label: "Address",
+              value:
+                [viewing.farmer.purok, viewing.farmer.barangay].filter(Boolean).join(", ") ||
+                viewing.farmer.farm_location,
+            },
+            { label: "Phone", value: viewing.farmer.phone },
+            {
+              label: "Submitted",
+              value:
+                viewing.farmer.verification_submitted_at &&
+                new Date(viewing.farmer.verification_submitted_at).toLocaleDateString(),
+            },
+          ]}
+          actions={[
+            { label: "Approve", icon: UserCheck, onClick: () => review(viewing.farmer, "approve") },
+            {
+              label: "Reject",
+              icon: XCircle,
+              tone: "danger",
+              onClick: () => {
+                setRejectTarget(viewing.farmer);
+                setRejectReason(suggestedRejectReason(viewing.farmer.auto_check));
+              },
+            },
+          ]}
+          onClose={() => setViewing(null)}
+        />
       )}
 
       {rejectTarget && (

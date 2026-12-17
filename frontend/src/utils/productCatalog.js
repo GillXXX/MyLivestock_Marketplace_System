@@ -6,7 +6,7 @@ import poultryPhoto from "../assets/livestock/poultry.jpg";
 import swinePhoto from "../assets/livestock/swine.jpg";
 
 // What farmers can post. Listings are either live animals ("livestock",
-// which need a barangay health certificate for MAO review) or backyard
+// which need a veterinary health certificate, plus proof of ownership for large animals, for MAO review) or backyard
 // farm products ("product", documents optional). Farmers can also pick
 // "Other" and type their own name, choosing which of the two it is —
 // that choice is stored in livestock_listings.category.

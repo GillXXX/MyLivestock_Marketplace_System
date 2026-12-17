@@ -26,6 +26,7 @@ const updateAdminSettings = async (req, res) => {
       account_deactivation,
       document_verification,
       admin_notifications,
+      auto_document_decisions,
     } = req.body;
 
     // Anything else would silently fall back to a default where these
@@ -50,7 +51,8 @@ const updateAdminSettings = async (req, res) => {
         transaction_workflow = ?,
         account_deactivation = ?,
         document_verification = ?,
-        admin_notifications = ?
+        admin_notifications = ?,
+        auto_document_decisions = ?
       WHERE id = 1`,
       [
         system_name,
@@ -62,6 +64,7 @@ const updateAdminSettings = async (req, res) => {
         account_deactivation ? 1 : 0,
         document_verification ? 1 : 0,
         admin_notifications ? 1 : 0,
+        auto_document_decisions ? 1 : 0,
       ]
     );
 

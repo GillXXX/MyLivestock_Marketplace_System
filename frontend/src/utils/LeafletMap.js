@@ -22,10 +22,20 @@ const TILE_LAYERS = {
   },
 };
 
+// A marker's HTML as an element, with its colour set from script: the
+// Content-Security-Policy refuses style="" attributes written in HTML.
+function iconElement(html, property, color) {
+  const holder = document.createElement("div");
+  holder.innerHTML = html.trim();
+  const element = holder.firstElementChild;
+  element.style.setProperty(property, color);
+  return element;
+}
+
 function buildDivIcon(color, pulse) {
   return L.divIcon({
     className: "leaflet-dot-icon",
-    html: `<span class="leaflet-dot${pulse ? " leaflet-dot-pulse" : ""}" style="--dot-color:${color}"></span>`,
+    html: iconElement(`<span class="leaflet-dot${pulse ? " leaflet-dot-pulse" : ""}"></span>`, "--dot-color", color),
     iconSize: [22, 22],
     iconAnchor: [11, 11],
     popupAnchor: [0, -12],
@@ -35,14 +45,18 @@ function buildDivIcon(color, pulse) {
 function buildPinIcon(color, pulse) {
   return L.divIcon({
     className: "leaflet-pin-icon",
-    html: `
-      <span class="leaflet-pin${pulse ? " leaflet-pin-pulse" : ""}" style="--pin-color:${color}">
+    html: iconElement(
+      `
+      <span class="leaflet-pin${pulse ? " leaflet-pin-pulse" : ""}">
         <svg viewBox="0 0 24 32" width="25" height="33" xmlns="http://www.w3.org/2000/svg">
           <path d="M12 0C5.37 0 0 5.37 0 12c0 9 12 20 12 20s12-11 12-20c0-6.63-5.37-12-12-12z" fill="var(--pin-color)"/>
           <circle cx="12" cy="12" r="5" fill="white"/>
         </svg>
       </span>
     `,
+      "--pin-color",
+      color
+    ),
     iconSize: [25, 33],
     iconAnchor: [12.5, 33],
     popupAnchor: [0, -31],
@@ -62,7 +76,9 @@ function buildBarangayIcon() {
  * Thin imperative wrapper around Leaflet so the app doesn't depend on a
  * react-leaflet version matched to this React major version.
  *
- * markers: [{ id, lat, lng, color, popupHtml, pulse, shape: "dot" | "pin" }]
+ * markers: [{ id, lat, lng, color, popupHtml, pulse, shape: "dot" | "pin", areaRadius }]
+ *   areaRadius (metres): also shades a circle around the marker, for a pin
+ *   that only marks an area (an approximate farm location)
  * barangayLabels: [{ name, lat, lng }] - always-visible reference dots/labels
  * boundary: GeoJSON Polygon - drawn as an outline (e.g. municipal boundary)
  * bounds: [[south, west], [north, east]] - paired with restrictToBounds
@@ -272,6 +288,18 @@ const LeafletMap = forwardRef(function LeafletMap(
 
     markers.forEach((marker) => {
       if (marker.lat == null || marker.lng == null) return;
+
+      if (marker.areaRadius) {
+        L.circle([marker.lat, marker.lng], {
+          radius: marker.areaRadius,
+          color: marker.color || "#b8842c",
+          weight: 2,
+          dashArray: "6 6",
+          fillColor: marker.color || "#b8842c",
+          fillOpacity: 0.12,
+          interactive: false,
+        }).addTo(markersLayerRef.current);
+      }
 
       const icon =
         marker.shape === "pin"

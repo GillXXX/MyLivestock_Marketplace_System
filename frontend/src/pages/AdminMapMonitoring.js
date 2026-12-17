@@ -11,6 +11,7 @@ import {
   Activity,
   AlertTriangle,
   RefreshCw,
+  Crosshair,
 } from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
@@ -23,7 +24,7 @@ import {
   VERUELA_CENTER,
   VERUELA_BOUNDARY_GEOJSON,
   VERUELA_BARANGAYS,
-  isInsideVeruela,
+  farmPinStatus,
 } from "../utils/veruelaGeo";
 import { API_URL } from "../config";
 import { getProductIcon } from "../utils/productCatalog";
@@ -134,14 +135,19 @@ function AdminMapMonitoring() {
     (item) => item.farm_lat != null && item.farm_lng != null
   );
 
-  // Farms pinned outside the municipal boundary — checked against the
-  // actual Veruela outline, not just assumed.
-  const outsideVeruelaCount = locations.filter(
-    (item) =>
-      item.farm_lat != null &&
-      item.farm_lng != null &&
-      !isInsideVeruela(Number(item.farm_lat), Number(item.farm_lng))
-  ).length;
+  // Farm pins checked against the Veruela outline. The mapped outline leaves
+  // out part of the municipality, so pins just beyond it are listed for MAO
+  // to confirm; pins far outside are not accepted by the server.
+  const pinStatusCount = (status) =>
+    locations.filter(
+      (item) =>
+        item.farm_lat != null &&
+        item.farm_lng != null &&
+        farmPinStatus(Number(item.farm_lat), Number(item.farm_lng)) === status
+    ).length;
+  const outsideVeruelaCount = pinStatusCount("outside");
+  const nearBoundaryCount = pinStatusCount("near");
+  const pinsToCheck = outsideVeruelaCount + nearBoundaryCount;
 
   const barangays = [
     "All Barangays",
@@ -219,6 +225,15 @@ function AdminMapMonitoring() {
               Synced {lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
             </span>
           )}
+
+          <button
+            type="button"
+            className="refresh-pill"
+            onClick={() => navigate("/admin-map-accuracy")}
+            title="Pin Accuracy Check"
+          >
+            <Crosshair size={16} /> Pin Accuracy Check
+          </button>
 
           <button
             className={`refresh-pill ${refreshing ? "spinning" : ""}`}
@@ -443,20 +458,27 @@ function AdminMapMonitoring() {
             <span className="alert-status warning">Action Needed</span>
           </div>
 
-          <div className={`alert-row ${outsideVeruelaCount > 0 ? "warning" : "normal"}`}>
-            <div className={`alert-icon ${outsideVeruelaCount > 0 ? "warning" : ""}`}>
+          <div className={`alert-row ${pinsToCheck > 0 ? "warning" : "normal"}`}>
+            <div className={`alert-icon ${pinsToCheck > 0 ? "warning" : ""}`}>
               <MapPin size={20} />
             </div>
             <div className="alert-body">
               <strong>Coverage status</strong>
               <p>
-                {outsideVeruelaCount > 0
-                  ? `${outsideVeruelaCount} seller location(s) are pinned outside Veruela.`
+                {pinsToCheck > 0
+                  ? [
+                      outsideVeruelaCount > 0 &&
+                        `${outsideVeruelaCount} seller location(s) are pinned outside Veruela.`,
+                      nearBoundaryCount > 0 &&
+                        `${nearBoundaryCount} seller location(s) are just beyond the mapped boundary; confirm them on site.`,
+                    ]
+                      .filter(Boolean)
+                      .join(" ")
                   : "All pinned seller locations are within Veruela."}
               </p>
             </div>
-            <span className={`alert-status ${outsideVeruelaCount > 0 ? "warning" : "normal"}`}>
-              {outsideVeruelaCount > 0 ? "Check Pins" : "All Clear"}
+            <span className={`alert-status ${pinsToCheck > 0 ? "warning" : "normal"}`}>
+              {pinsToCheck > 0 ? "Check Pins" : "All Clear"}
             </span>
           </div>
         </div>

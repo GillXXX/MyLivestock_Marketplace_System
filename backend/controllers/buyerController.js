@@ -28,7 +28,7 @@ const getBuyerDashboard = async (req, res) => {
       JOIN users u ON l.farmer_id = u.id
       WHERE l.status = 'Available'
       ORDER BY l.created_at DESC
-      LIMIT 3`
+      LIMIT 6`
     );
 
     const [availableCount] = await db.query(

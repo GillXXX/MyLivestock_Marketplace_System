@@ -1,0 +1,188 @@
+.travel-permit-panel {
+  border: 1px solid #e8e2d4;
+  border-radius: 20px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  background: #fffdf7;
+  color: #1f2a24;
+}
+
+.travel-permit-panel.todo {
+  background: #fff7e0;
+  border-color: #f1d999;
+}
+
+.travel-permit-panel.ok {
+  background: #f1f8f3;
+  border-color: #cfe5d6;
+}
+
+.travel-permit-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.travel-permit-head > svg {
+  flex-shrink: 0;
+  color: #0f3d2e;
+}
+
+.travel-permit-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.travel-permit-head strong {
+  display: block;
+  font-size: 14px;
+}
+
+.travel-permit-head p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4a5550;
+  overflow-wrap: anywhere;
+}
+
+.travel-permit-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #0f3d2e;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.travel-permit-form {
+  margin-top: 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.travel-permit-hint {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #667085;
+}
+
+.travel-permit-choices {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.travel-permit-choices button {
+  flex: 1 1 140px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid #d8d2c4;
+  background: #fff;
+  color: #1f2a24;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.travel-permit-choices button.selected {
+  border-color: #0f3d2e;
+  background: #0f3d2e;
+  color: #fff;
+}
+
+.travel-permit-row label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.travel-permit-inline {
+  display: flex;
+  gap: 8px;
+}
+
+.travel-permit-inline input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #d8d2c4;
+  font: inherit;
+}
+
+.travel-permit-save {
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: none;
+  background: #0f3d2e;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.travel-permit-save:disabled,
+.travel-permit-choices button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.travel-permit-upload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  border: 1px dashed #0f3d2e;
+  color: #0f3d2e;
+  font-weight: 700;
+  cursor: pointer;
+  background: #fff;
+}
+
+.travel-permit-upload.busy {
+  opacity: 0.6;
+}
+
+.travel-permit-upload input {
+  display: none;
+}
+
+.travel-permit-error {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #b42318;
+}
+
+@media (max-width: 600px) {
+  .travel-permit-head {
+    flex-wrap: wrap;
+  }
+}
+
+.travel-permit-compact {
+  display: block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  max-width: 240px;
+  color: #667085;
+}
+
+.travel-permit-compact.todo {
+  color: #8a6500;
+}
+
+.travel-permit-compact a {
+  color: #0f3d2e;
+  font-weight: 700;
+}

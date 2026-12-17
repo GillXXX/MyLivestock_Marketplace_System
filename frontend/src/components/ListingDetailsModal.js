@@ -1,19 +1,21 @@
 import { X, BadgeCheck, MapPin, FileText, MessageCircle, ShoppingCart } from "lucide-react";
 import { isLivestock, formatPrice, formatQuantity, formatWeight, getListingPlaceholder } from "../utils/productCatalog";
-import { getDocumentLabel } from "../utils/livestockDocRequirements";
+import { useState } from "react";
+import { today } from "../utils/vhc";
+import { DOCUMENT_TYPES, normalizeDocuments, documentLabel } from "../utils/livestockDocRequirements";
+import DocumentViewer from "./DocumentViewer";
+import BuyerVhc from "./BuyerVhc";
 import { useNavigate } from "react-router-dom";
+import ListingReviewBadge from "./ListingReviewBadge";
+import FulfillmentBadge from "./FulfillmentBadge";
 import "./ListingDetailsModal.css";
 
-function parseDocuments(documents) {
-  if (!documents) return [];
-
-  try {
-    const parsed = JSON.parse(documents);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (error) {
-    return [];
-  }
-}
+// How the buyer gets what they buy, in the buyer's words.
+const FULFILLMENT_HINTS = {
+  pickup: "You collect it at the seller's farm.",
+  delivery: "The seller delivers it to you. Any delivery fee is agreed in the deal.",
+  both: "Choose pickup at the farm or delivery when you make your offer.",
+};
 
 function formatPostedTime(time) {
   if (!time) return "";
@@ -29,7 +31,12 @@ function formatPostedTime(time) {
 
 function ListingDetailsModal({ listing, onClose, onInquire, onBuyNow }) {
   const navigate = useNavigate();
-  const documents = parseDocuments(listing.documents);
+  // Index of the document open in the viewer, or null.
+  const [openDocument, setOpenDocument] = useState(null);
+  const documents = normalizeDocuments(listing.documents);
+  // The VHC, or the older health document of a listing that has no VHC yet.
+  const hasVhc = documents.some((doc) => doc.type === "vet_health");
+  const healthIndex = documents.findIndex((doc) => doc.type === (hasVhc ? "vet_health" : "barangay_health"));
   const isProduct = !isLivestock(listing.livestock_type, listing.category);
   const title = listing.breed || listing.livestock_type;
 
@@ -90,6 +97,13 @@ function ListingDetailsModal({ listing, onClose, onInquire, onBuyNow }) {
             )}
           </div>
 
+          <ListingReviewBadge listing={listing} variant="full" />
+
+          <div className="details-modal-fulfillment">
+            <FulfillmentBadge options={listing.fulfillment_options} />
+            <span>{FULFILLMENT_HINTS[listing.fulfillment_options] || FULFILLMENT_HINTS.both}</span>
+          </div>
+
           <div className="details-modal-stats-bar">
             {stats.map((stat) => (
               <div key={stat.label}>
@@ -112,19 +126,45 @@ function ListingDetailsModal({ listing, onClose, onInquire, onBuyNow }) {
             <p className="details-modal-description">{listing.description}</p>
           )}
 
-          {documents.length > 0 && (
+          {!isProduct && (
+            <BuyerVhc
+              listing={listing}
+              hasVhc={hasVhc}
+              onView={healthIndex === -1 ? null : () => setOpenDocument(healthIndex)}
+            />
+          )}
+
+          {documents.some((doc, index) => index !== healthIndex) && (
             <div className="details-modal-documents">
               <h4>Supporting Documents</h4>
 
               <div className="details-modal-documents-list">
-                {documents.map((docUrl, index) => (
-                  <a key={index} href={docUrl} target="_blank" rel="noopener noreferrer">
+                {documents.map((doc, index) => index !== healthIndex && (
+                  <button key={`${doc.type}-${index}`} type="button" onClick={() => setOpenDocument(index)}>
                     <FileText size={16} />
-                    {getDocumentLabel(listing.livestock_type, listing.category, index, documents.length)}
-                  </a>
+                    {documentLabel(doc.type)}
+                  </button>
                 ))}
               </div>
             </div>
+          )}
+
+          {openDocument !== null && (
+        <DocumentViewer
+          title={`${listing.livestock_type} listing documents`}
+          owner={listing.seller_name}
+          documents={normalizeDocuments(listing.documents).map((doc) => ({
+            label: documentLabel(doc.type),
+            url: doc.url,
+            issuer: DOCUMENT_TYPES[doc.type].issuer,
+          }))}
+          startIndex={openDocument}
+          details={[
+            { label: "Listing", value: listing.breed || listing.livestock_type },
+            { label: "Location", value: listing.location },
+          ]}
+          onClose={() => setOpenDocument(null)}
+        />
           )}
 
           <div className="details-modal-seller">
@@ -151,7 +191,7 @@ function ListingDetailsModal({ listing, onClose, onInquire, onBuyNow }) {
                 </strong>
                 <p>
                   {listing.seller_verified
-                    ? "MAO-verified seller"
+                    ? "Verified seller"
                     : "Verification pending"}
                   {listing.location && (
                     <>
@@ -172,7 +212,7 @@ function ListingDetailsModal({ listing, onClose, onInquire, onBuyNow }) {
                 </button>
               )}
 
-              {onBuyNow && (
+              {onBuyNow && !(listing.vhc_expires_on && listing.vhc_expires_on < today()) && (
                 <button
                   type="button"
                   className="details-modal-buy-now"

@@ -76,7 +76,8 @@ function Login() {
   };
 
   const googleLogin = useGoogleLogin({
-    onSuccess: async (tokenResponse) => {
+    flow: "auth-code",
+    onSuccess: async (codeResponse) => {
       setMessage("");
 
       try {
@@ -85,7 +86,7 @@ function Login() {
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ accessToken: tokenResponse.access_token, intent: "login" }),
+          body: JSON.stringify({ code: codeResponse.code, intent: "login" }),
         });
 
         const data = await res.json();

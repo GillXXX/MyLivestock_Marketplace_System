@@ -188,7 +188,8 @@ function Register() {
   };
 
   const googleSignup = useGoogleLogin({
-    onSuccess: async (tokenResponse) => {
+    flow: "auth-code",
+    onSuccess: async (codeResponse) => {
       setMessage("");
 
       try {
@@ -197,7 +198,7 @@ function Register() {
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ accessToken: tokenResponse.access_token, intent: "register" }),
+          body: JSON.stringify({ code: codeResponse.code, intent: "register" }),
         });
 
         const data = await res.json();
@@ -533,7 +534,7 @@ function RolePicker({ value, onChange }) {
           <ShoppingBag size={22} />
           <div>
             <strong>Buyer</strong>
-            <p>Browse and buy livestock and farm products</p>
+            <p>Browse and buy livestock and farm products, for yourself or to resell</p>
           </div>
         </button>
 
@@ -547,7 +548,7 @@ function RolePicker({ value, onChange }) {
           <Tractor size={22} />
           <div>
             <strong>Farmer</strong>
-            <p>Post and sell your livestock and farm products</p>
+            <p>Sell livestock and farm products you raise or grow yourself</p>
           </div>
         </button>
       </div>

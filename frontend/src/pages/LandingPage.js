@@ -209,14 +209,14 @@ function LandingPage() {
           <Feature
             icon={<MessageCircle />}
             title="Messaging & Deal Terms"
-            text="Buyers and farmers chat, then trade offers and counter-offers on price, pickup, and payment until both agree."
+            text="Buyers and farmers chat, then trade offers and counter-offers on price, pickup or delivery, and payment until both agree."
             tone="green"
           />
 
           <Feature
             icon={<ShieldCheck />}
             title="MAO Verification"
-            text="MAO personnel verify farmer accounts and each listing's barangay health certificate, and monitor every deal."
+            text="MAO personnel verify farmer accounts and each listing's veterinary health certificate and proof of ownership, and monitor every deal."
             tone="green"
           />
 
@@ -250,7 +250,7 @@ function LandingPage() {
           <p>
             Unlike generic marketplace platforms, VOLT follows a
             livestock-specific workflow: MAO-verified listings, structured
-            negotiation, weighing at pickup, and recorded transactions.
+            negotiation, pickup or delivery, weighing, and recorded transactions.
           </p>
 
           <a href="/register">
@@ -264,7 +264,7 @@ function LandingPage() {
             number="01"
             icon={<Store size={18} />}
             title="Farmer posts livestock"
-            text="A verified farmer lists the animal with photos, pricing, and a barangay health certificate."
+            text="A verified farmer lists the animal with photos, pricing, a veterinary health certificate, and proof of ownership for cattle and carabao."
           />
           <WorkflowStep
             number="02"
@@ -282,13 +282,13 @@ function LandingPage() {
             number="04"
             icon={<Handshake size={18} />}
             title="Both sides agree on the terms"
-            text="Offers and counter-offers settle the price, pickup date and place, and payment."
+            text="Offers and counter-offers settle the price, pickup or delivery (with date, place and any delivery fee), and payment."
           />
           <WorkflowStep
             number="05"
             icon={<ClipboardCheck size={18} />}
             title="Weighed, confirmed, and recorded"
-            text="Weighed at pickup if sold by the kilo, confirmed by the buyer, and recorded."
+            text="Weighed at pickup or delivery if sold by the kilo, confirmed by the buyer, and recorded."
           />
         </div>
       </section>
@@ -373,6 +373,15 @@ function LandingPage() {
             <a href="/login">Login</a>
             <a href="/register">Register</a>
             <a href="/privacy">Privacy Notice</a>
+          </div>
+
+          <div>
+            <strong>Help</strong>
+            <a href="/manual">User Manual</a>
+            <a href="/manual?guide=farmer">Farmer Guide</a>
+            <a href="/manual?guide=buyer">Buyer Guide</a>
+            <a href="/manual?guide=mao">MAO Staff Guide</a>
+            <a href="/manual?guide=admin">Administrator Guide</a>
           </div>
 
           <div>

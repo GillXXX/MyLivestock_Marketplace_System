@@ -9,6 +9,7 @@ import {
   Save,
   Lock,
   SlidersHorizontal,
+  ScanText,
 } from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
@@ -33,6 +34,7 @@ function AdminSettings() {
     account_deactivation: true,
     document_verification: true,
     admin_notifications: true,
+    auto_document_decisions: false,
   });
 
   useEffect(() => {
@@ -69,6 +71,7 @@ function AdminSettings() {
           account_deactivation: Boolean(data.settings.account_deactivation),
           document_verification: Boolean(data.settings.document_verification),
           admin_notifications: Boolean(data.settings.admin_notifications),
+          auto_document_decisions: Boolean(data.settings.auto_document_decisions),
         });
 
         setLoading(false);
@@ -167,10 +170,10 @@ function AdminSettings() {
         <SettingsCard
           accent="green"
           icon={<FileCheck2 />}
-          title="Document Verification"
-          text="Require the barangay health certificate on livestock listings."
-          status={settings.document_verification ? "Required" : "Optional"}
-          tone={settings.document_verification ? "success" : "neutral"}
+          title="Health Documents"
+          text="Every live animal needs a complete Veterinary Health Certificate (and proof of ownership for cattle, carabao and horses) before it can be posted, approved or bought."
+          status="Always required"
+          tone="success"
         />
 
         <SettingsCard
@@ -290,12 +293,16 @@ function AdminSettings() {
           />
 
           <SettingToggle
-            accent="green"
-            icon={<FileCheck2 />}
-            title="Require document verification"
-            text="Livestock listings must include the barangay health certificate. When off, documents are optional."
-            active={settings.document_verification}
-            onChange={() => handleToggle("document_verification")}
+            accent="blue"
+            icon={<ScanText />}
+            title="Let the system approve and reject documents"
+            text={
+              settings.auto_document_decisions
+                ? "Automatic: the system approves farmer accounts and listings that pass every document check, and rejects those with a clear problem. MAO is notified of each decision."
+                : "Recommend only (recommended): the system reads and checks every ID, barangay certificate and VHC, then tells MAO whether to approve or reject. MAO makes every decision."
+            }
+            active={settings.auto_document_decisions}
+            onChange={() => handleToggle("auto_document_decisions")}
           />
 
           <SettingToggle

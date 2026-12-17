@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const db = require("../config/db");
+const { readSessionCookie } = require("../utils/sessionCookie");
 
 // Verifying the JWT signature alone only proves the token was issued by us —
 // it says nothing about whether the account is still active or even still
@@ -8,19 +9,23 @@ const db = require("../config/db");
 // would keep working for up to 7 days (see issueSession in
 // authController.js) since nothing else re-validates it.
 const protect = async (req, res, next) => {
-  const authHeader = req.headers.authorization;
+  // Only the HttpOnly cookie counts. Pages still send a placeholder
+  // Authorization header (see frontend utils/auth.js), which is ignored.
+  const token = readSessionCookie(req);
 
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({ message: "No token provided", code: "SESSION_INVALID" });
+  if (!token) {
+    return res.status(401).json({ message: "No session provided", code: "SESSION_INVALID" });
   }
-
-  const token = authHeader.split(" ")[1];
 
   let decoded;
   try {
     decoded = jwt.verify(token, process.env.JWT_SECRET);
   } catch (error) {
     return res.status(401).json({ message: "Your session has expired. Please sign in again.", code: "SESSION_INVALID" });
+  }
+
+  if (!decoded.usid) {
+    return res.status(401).json({ message: "Please sign in again.", code: "SESSION_INVALID" });
   }
 
   try {
@@ -38,6 +43,16 @@ const protect = async (req, res, next) => {
         message: "Your account has been deactivated. Contact the MAO administrator.",
         code: "ACCOUNT_DEACTIVATED",
       });
+    }
+
+    // Signing out deletes this row, which ends the session immediately.
+    const [[userSession]] = await db.query(
+      "SELECT user_id FROM user_sessions WHERE id = ? AND user_id = ? AND expires_at > NOW()",
+      [decoded.usid, decoded.id]
+    );
+
+    if (!userSession) {
+      return res.status(401).json({ message: "You've been signed out. Please sign in again.", code: "SESSION_INVALID" });
     }
 
     // Admin / MAO staff tokens carry a recorded session (sid); once that

@@ -1,3 +1,4 @@
+import AutoCheckList, { isAutoRejection } from "../components/AutoCheckList";
 import { useState, useEffect, useRef } from "react";
 import {
   Camera, Mail, Phone, MapPin, ShieldCheck, Pencil, Save,
@@ -14,22 +15,29 @@ import {
   VERUELA_BOUNDARY_GEOJSON,
   VERUELA_BARANGAYS,
   findBarangay,
-  isInsideVeruela,
+  farmPinStatus,
   PUROK_OPTIONS,
 } from "../utils/veruelaGeo";
 import { API_URL, DEFAULT_AVATAR } from "../config";
 import "./Profile.css";
 
+const VERIFICATION_FILE_TYPES = ["image/jpeg", "image/png", "application/pdf"];
+const VERIFICATION_MAX_BYTES = 8 * 1024 * 1024;
+
+const VERIFICATION_DOCUMENTS = [
+  { field: "government_id", label: "Valid Government ID", hint: "Philippine government ID only, not expired: National ID, driver's license, UMID, SSS, PhilHealth or passport. No school or company IDs." },
+  { field: "barangay_certificate", label: "Barangay Certificate", hint: "From your barangay in Veruela, issued within the last 6 months." },
+];
+
 function Profile() {
   const goBack = useGoBack("/farmer-dashboard");
   const fileInputRef = useRef(null);
   const pickerMapRef = useRef(null);
-  const govIdInputRef = useRef(null);
-  const barangayCertInputRef = useRef(null);
   const [pinError, setPinError] = useState("");
   const [jumpBarangay, setJumpBarangay] = useState("");
   // The purok dropdown is on "Other" and the farmer types theirs.
   const [purokOther, setPurokOther] = useState(false);
+  const [savedBarangay, setSavedBarangay] = useState("");
   const [locating, setLocating] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
@@ -39,7 +47,6 @@ function Profile() {
     full_name: "",
     email: "",
     phone: "",
-    location: "",
     farm_location: "",
     farm_lat: null,
     farm_lng: null,
@@ -57,8 +64,11 @@ function Profile() {
     verification_note: "",
   });
 
-  const [govIdFile, setGovIdFile] = useState(null);
-  const [barangayCertFile, setBarangayCertFile] = useState(null);
+  // Account verification: the chosen files by field.
+  const [verificationError, setVerificationError] = useState("");
+  const [certified, setCertified] = useState(false);
+  const [rsbsaNumber, setRsbsaNumber] = useState("");
+  const [verificationFiles, setVerificationFiles] = useState({});
   const [submittingVerification, setSubmittingVerification] = useState(false);
 
   useEffect(() => {
@@ -88,8 +98,10 @@ function Profile() {
         return;
       }
 
+      setSavedBarangay(data.barangay || "");
       setProfile({ ...data, barangay: data.barangay || "", purok: data.purok || "", sitio: data.sitio || "" });
       setPurokOther(Boolean(data.purok) && !PUROK_OPTIONS.includes(data.purok));
+      setRsbsaNumber(data.rsbsa_number || "");
       setLoading(false);
     } catch (error) {
       console.error(error);
@@ -105,11 +117,16 @@ function Profile() {
   };
 
   const handlePinLocation = (lat, lng) => {
-    if (!isInsideVeruela(lat, lng)) {
+    const status = farmPinStatus(lat, lng);
+    if (status === "outside") {
       setPinError("That spot is outside Veruela. Please pin a location within the municipality.");
       return;
     }
-    setPinError("");
+    // The mapped boundary leaves out part of Veruela, so a spot just beyond
+    // it is kept and MAO confirms it.
+    setPinError(
+      status === "near" ? "This spot is just beyond Veruela's mapped boundary. It's saved, and MAO will confirm it." : ""
+    );
     setProfile((prev) => ({ ...prev, farm_lat: lat, farm_lng: lng }));
   };
 
@@ -216,7 +233,6 @@ function Profile() {
 
       formData.append("full_name", profile.full_name || "");
       formData.append("phone", profile.phone || "");
-      formData.append("location", profile.location || "");
       formData.append("barangay", profile.barangay || "");
       formData.append("purok", profile.purok || "");
       formData.append("sitio", profile.sitio || "");
@@ -253,11 +269,34 @@ function Profile() {
     }
   };
 
+  const chooseVerificationFile = (field, e) => {
+    const chosen = e.target.files[0];
+    e.target.value = "";
+    if (!chosen) return;
+    const error = !VERIFICATION_FILE_TYPES.includes(chosen.type)
+      ? "Please choose a JPG, PNG, or PDF file"
+      : chosen.size > VERIFICATION_MAX_BYTES
+      ? "This file is too large. The maximum size is 8 MB."
+      : "";
+    setVerificationError(error);
+    setVerificationFiles((prev) => ({ ...prev, [field]: error ? null : chosen }));
+  };
+
   const submitVerificationDocument = async () => {
-    if (!govIdFile || !barangayCertFile) {
-      alert("Please attach both a valid government ID and a barangay certificate");
+    if (!profile.barangay) {
+      setVerificationError("Please set your barangay in your profile first.");
       return;
     }
+    const missing = VERIFICATION_DOCUMENTS.filter(({ field }) => !verificationFiles[field]);
+    if (missing.length) {
+      setVerificationError(`Please attach: ${missing.map(({ label }) => label).join(", ")}`);
+      return;
+    }
+    if (!certified) {
+      setVerificationError("Please tick the confirmation below your documents.");
+      return;
+    }
+    setVerificationError("");
 
     setSubmittingVerification(true);
 
@@ -265,8 +304,9 @@ function Profile() {
       const token = localStorage.getItem("token");
 
       const formData = new FormData();
-      formData.append("government_id", govIdFile);
-      formData.append("barangay_certificate", barangayCertFile);
+      formData.append("rsbsa_number", rsbsaNumber.trim());
+      formData.append("certified", "1");
+      VERIFICATION_DOCUMENTS.forEach(({ field }) => formData.append(field, verificationFiles[field]));
 
       const res = await fetch(`${API_URL}/api/farmer/verification`, {
         method: "POST",
@@ -279,14 +319,14 @@ function Profile() {
       const data = await res.json();
 
       if (!res.ok) {
-        alert(data.message || "Failed to submit verification");
+        setVerificationError(data.message || "Failed to submit verification");
         setSubmittingVerification(false);
         return;
       }
 
       alert(data.message);
-      setGovIdFile(null);
-      setBarangayCertFile(null);
+      setVerificationFiles({});
+      setCertified(false);
       setSubmittingVerification(false);
       fetchProfile();
     } catch (error) {
@@ -301,7 +341,7 @@ function Profile() {
 
   const securityChecks = [
     { label: "Password protected", done: true },
-    { label: "MAO account verified", done: profile.is_verified },
+    { label: "Account verified", done: profile.is_verified },
     { label: "Barangay and purok set", done: Boolean(profile.barangay && profile.purok) },
     { label: "Farm location pinned", done: profile.farm_lat != null },
   ];
@@ -487,7 +527,7 @@ function Profile() {
                     maxLength={100}
                     value={profile.full_name}
                     onChange={handleChange}
-                    readOnly={!isEditing}
+                    readOnly={!isEditing || Boolean(profile.is_verified) || profile.verification_status === "Pending"}
                   />
                 </div>
               </div>
@@ -516,29 +556,16 @@ function Profile() {
               </div>
 
               <div className="form-group">
-                <label>Location</label>
-                <div className="input-wrapper">
-                  <MapPin size={18} />
-                  <input
-                    type="text"
-                    name="location"
-                    maxLength={150}
-                    value={profile.location}
-                    onChange={handleChange}
-                    readOnly={!isEditing}
-                  />
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label>Barangay</label>
+                <label htmlFor="profile-location">Location (Barangay in Veruela)</label>
                 <div className="input-wrapper">
                   <MapPin size={18} />
                   <select
+                    id="profile-location"
                     name="barangay"
                     value={profile.barangay}
                     onChange={handleBarangayChange}
-                    disabled={!isEditing}
+                    // The certificate being reviewed is for this barangay.
+                    disabled={!isEditing || (profile.verification_status === "Pending" && Boolean(savedBarangay))}
                     required
                   >
                     <option value="">{isEditing ? "Choose your barangay" : "Not specified"}</option>
@@ -740,6 +767,7 @@ function Profile() {
                   <div>
                     <strong>Awaiting MAO review</strong>
                     <p>Your documents were submitted and are being reviewed.</p>
+                    <AutoCheckList autoCheck={profile.auto_check} />
                   </div>
                 </div>
               ) : (
@@ -750,53 +778,69 @@ function Profile() {
                       <div>
                         <strong>Your last submission was rejected</strong>
                         <p>{profile.verification_note || "Please review and resubmit your documents."}</p>
+                        {isAutoRejection(profile.verification_note) && (
+                          <p>Is this a mistake? Submit the same files again and MAO will review them.</p>
+                        )}
                       </div>
                     </div>
                   )}
 
+                  {profile.verification_status === "Rejected" && <AutoCheckList autoCheck={profile.auto_check} />}
+
                   <p className="map-pin-hint">
-                    Submit a valid government ID and a barangay certificate so MAO can
-                    verify your account.
+                    Farmer accounts are for people who sell animals or products they raise or grow
+                    themselves. Upload clear, well-lit photos of the whole documents. The name on both must be
+                    your account name, <strong>{profile.full_name}</strong>, and the certificate must be from
+                    Barangay <strong>{profile.barangay || "(not set)"}</strong>.
                   </p>
 
-                  <div className="verification-upload-grid">
-                    <button
-                      type="button"
-                      className={`upload-dropzone ${govIdFile ? "has-file" : ""}`}
-                      onClick={() => govIdInputRef.current.click()}
-                    >
-                      {govIdFile ? <FileCheck2 size={22} /> : <UploadCloud size={22} />}
-                      <strong>Valid Government ID</strong>
-                      <span>{govIdFile ? govIdFile.name : "Click to choose a file"}</span>
-                      <input
-                        ref={govIdInputRef}
-                        type="file"
-                        accept="image/*,.pdf"
-                        hidden
-                        onChange={(e) => setGovIdFile(e.target.files[0] || null)}
-                      />
-                    </button>
+                  <label className="seller-rsbsa">
+                    RSBSA number <span>(Optional)</span>
+                    <input
+                      type="text"
+                      maxLength={40}
+                      placeholder="Registry System for Basic Sectors in Agriculture"
+                      value={rsbsaNumber}
+                      onChange={(e) => setRsbsaNumber(e.target.value)}
+                    />
+                  </label>
 
-                    <button
-                      type="button"
-                      className={`upload-dropzone ${barangayCertFile ? "has-file" : ""}`}
-                      onClick={() => barangayCertInputRef.current.click()}
-                    >
-                      {barangayCertFile ? <FileCheck2 size={22} /> : <UploadCloud size={22} />}
-                      <strong>Barangay Certificate</strong>
-                      <span>{barangayCertFile ? barangayCertFile.name : "Click to choose a file"}</span>
-                      <input
-                        ref={barangayCertInputRef}
-                        type="file"
-                        accept="image/*,.pdf"
-                        hidden
-                        onChange={(e) => setBarangayCertFile(e.target.files[0] || null)}
-                      />
-                    </button>
+                  <div className="verification-upload-grid">
+                    {VERIFICATION_DOCUMENTS.map(({ field, label, hint }) => {
+                      const file = verificationFiles[field];
+                      return (
+                        <label key={field} className={`upload-dropzone ${file ? "has-file" : ""}`}>
+                          {file ? <FileCheck2 size={22} /> : <UploadCloud size={22} />}
+                          <strong>{label}</strong>
+                          <span>{file ? file.name : "JPG, PNG or PDF, max 8 MB"}</span>
+                          <small>{hint}</small>
+                          <input
+                            className="seller-file-input"
+                            type="file"
+                            accept={VERIFICATION_FILE_TYPES.join(",")}
+                            onChange={(e) => chooseVerificationFile(field, e)}
+                          />
+                        </label>
+                      );
+                    })}
                   </div>
 
+                  <label className="verification-certify">
+                    <input type="checkbox" checked={certified} onChange={(e) => setCertified(e.target.checked)} />
+                    <span>
+                      These documents are mine and genuine. I agree that the system reads and compares them, and that
+                      MAO may review them.
+                    </span>
+                  </label>
+
+                  {verificationError && (
+                    <p className="verification-error" role="alert">
+                      {verificationError}
+                    </p>
+                  )}
+
                   <p className="verification-privacy-note">
-                    Your ID and barangay certificate are kept private. Only MAO staff and the system
+                    Your documents are kept private. Only MAO staff and the system
                     administrator can open them, to verify your account.{" "}
                     <a href="/privacy" target="_blank" rel="noopener noreferrer">
                       Privacy Notice
@@ -810,7 +854,7 @@ function Profile() {
                     disabled={submittingVerification}
                   >
                     <Save size={18} />
-                    {submittingVerification ? "Submitting..." : "Submit for Verification"}
+                    {submittingVerification ? "Checking your documents..." : "Submit for Verification"}
                   </button>
                 </>
               )}

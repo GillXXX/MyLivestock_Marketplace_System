@@ -104,6 +104,7 @@ function FarmerNotifications() {
   };
 
   const getNotificationTarget = (notif) => {
+    if (notif.type === "Account Verification") return { path: "/profile" };
     if (notif.type === "Listing Status") return { path: "/listings" };
     if (notif.type === "Buyer Inquiry") {
       const numericId = Number(String(notif.id).split("-")[1]);
@@ -266,6 +267,7 @@ function FarmerNotifications() {
 
         <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
           <option>All Types</option>
+          <option>Account Verification</option>
           <option>Listing Status</option>
           <option>Buyer Inquiry</option>
           <option>Transaction Update</option>
